@@ -38,9 +38,9 @@ aliases:
 |  | Wed–Thu  | *no class* — Thanksgiving ^‡^ |  |  |  |
 | [10](#week-10) | Mon 30 Nov | Frequency response introduction | [<i class="bi bi-book" aria-label="Reading"></i> RQ6](#week-10 "Reading for quiz 6") | [<i class="bi bi-card-list" aria-label="Week details"></i>](#week-10 "Slides and animations") |  |
 |  | Tue | *async* — Sketching Bode plots using building blocks |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](#week-10 "Handout, slides and videos")  |  |
-|  | Wed | *in-person* — Bode sketching and HW5 session |  |  |  |
-|  | Thu 3 Dec | *in-person*, full 2 hours — Lab 2 redux and Lab 3 first try |  | | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "HW5") HW5 (Fri) · [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 2") Lab 2 (Fri) |
-| [11](#week-11) | 7–10 Dec | [Final oral exams](oral-exam.qmd); optional lab days ^§^ |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](oral-exam.qmd "Format, content and sample questions") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 3") Lab 3 (Thu 17 Dec) |
+|  | Wed 2 Dec | *in-person* — Lab 2 redux and Lab 3 first try |  |  |  |
+|  | Thu | *in-person* — Bode sketching and HW5 session |  | | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "HW5") HW5 (Fri) |
+| [11](#week-11) | 7–10 Dec | [Final oral exams](oral-exam.qmd); optional lab days ^§^ |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](oral-exam.qmd "Format, content and sample questions") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 2") Lab 2 (Fri 11 Dec) · [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 3") Lab 3 (Thu 17 Dec) |
 :::
 
 ::: {.small}
@@ -230,7 +230,7 @@ See the [Lab 1 overview and procedure](weeks/w03_lab_usv_sysid/index.qmd) for th
 - Frequency response introduction: [lec_w8_freqresp_intro.pdf](weeks/w08_freq_response_part1/files/lec_w8_freqresp_intro.pdf)
   - [Frequency response animation — first order](https://nps01-my.sharepoint.com/:v:/g/personal/bbingham_nps_edu/ETuy7J4pSsdFvKZg6zyYiGcBlwvVroSbqw7o9FEr3xqSTg?e=dNcDiw)
   - [Frequency response animation — second order](https://nps01-my.sharepoint.com/:v:/g/personal/bbingham_nps_edu/EZLUC3WDvIRBvjdyyh3-xlQBZj5SP-A1B-7whocqyS2OFQ?e=CtQhOc)
-- For Wednesday: download and print the Bode graph paper for asymptotic sketching, [bode2_nolabel.png](handouts/bode2_nolabel.png)
+- For Thursday: download and print the Bode graph paper for asymptotic sketching, [bode2_nolabel.png](handouts/bode2_nolabel.png)
 
 **Tuesday (asynchronous):** Sketching Bode plots using building blocks
 
@@ -246,23 +246,24 @@ See the [Lab 1 overview and procedure](weeks/w03_lab_usv_sysid/index.qmd) for th
   - Swarthmore's [Bode Plot Examples](https://lpsa.swarthmore.edu/Bode/BodeExamples.html) is a nice tool for sketching the plot step by step. See if you can use it to work the examples from class or the assignment.
   - For more practice and a different voice, Prof. Rick Hill has a series of videos on frequency response that complement the ME2801 video lectures: see his [YouTube channel](https://www.youtube.com/c/hillrickc), specifically the [Frequency Response Methods playlist](https://www.youtube.com/playlist?list=PL4VMBEQr3gME5YeUcppHvUAhpIknz_xBA)
 
-**Wednesday (in person):** Bode sketching and HW5 session
-
-- Before class: watch the Tuesday videos.
-- Bring printed Bode graph paper; we sketch by hand in class and work the HW5 Bode sketching problems.
-
-**Thursday (in person, full 2 hours):** Lab 2 redux and Lab 3 first try
+**Wednesday (in person):** Lab 2 redux and Lab 3 first try
 
 - Lab 2, USV PID tuning (heading and speed): [Lab 2 overview and procedure](weeks/w07_lab_usv_pid/index.qmd)
 - Lab 3, USV navigation tuning: [Lab 3 overview and procedure](weeks/w10_lab_usv_waypoint/index.qmd)
 
+**Thursday (in person):** Bode sketching and HW5 session
+
+- Before class: watch the Tuesday videos.
+- Bring printed Bode graph paper; we sketch by hand in class and work the HW5 Bode sketching problems.
+
 **Friday (no class):**
 
-- Due Friday 1700: HW5 (see [Assignments and Labs](assignments.qmd)) and Lab 2 report, submit via Sakai
+- Due Friday 1700: HW5 (see [Assignments and Labs](assignments.qmd)), submit via Sakai
+- Lab 2 report is due next week, Fri 11 Dec.
 
 ## Week 11 — 7 Dec: Final Oral Exams {#week-11}
 
 - Optional lab days to make up Lab 3 sessions delayed by weather.
 - Pre-graduation awards ceremony (Tue 8 Dec).
 - Last day of classes (Fri 11 Dec).
-- Due: Lab 3 (Thu 17 Dec).
+- Due: Lab 2 report (Fri 11 Dec); Lab 3 (Thu 17 Dec).
