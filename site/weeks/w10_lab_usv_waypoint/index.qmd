@@ -68,7 +68,7 @@ One PowerPoint slide containing:
 
 * **Shared data repository:** [ME2801_USV_Shared](https://nps01-my.sharepoint.com/:f:/g/personal/bbingham_nps_edu/IgBrVQgpC7VsQ4pnhatXVfWBAatl-so1kOaAatxqty9Bj7g?e=C0EGzJ) — upload raw `*.BIN` mission logs to your team subfolder; instructors convert to `.mat`.
 * **Mission file:** [`challengecourse_ay26q3.waypoints`](docs/challengecourse_ay26q3.waypoints) — the standard course mission, distributed for upload via Mission Planner.
-* **Baseline parameters:** [`2026_05_29_proto.param`](docs/2026_05_29_proto.param) — the instructors' full prototype parameter set. See the [Procedure → Configuration Parameter Changes](procedure.qmd#configuration-parameter-changes) note before loading this; using the file wholesale will overwrite the Lab 2 stabilization-layer tuning.
+* **Baseline parameters:** [`usv_generic.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) — the baseline parameter set for all USV labs. See the [Procedure → Configuration Parameter Changes](procedure.qmd#configuration-parameter-changes) note before loading this; using the file wholesale will overwrite the Lab 2 stabilization-layer tuning.
 
 ### For Instructors
 

@@ -85,5 +85,5 @@ Once connected with the updated firmware, go to **SETUP → Mandatory Hardware**
 
 Every USV reuses the parameters from the example USV.
 
-- Download the baseline parameter file: [`2026_05_06_baseline_3.2.param`](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/2026_05_06_baseline_3.2.param).
+- Download the baseline parameter file: [`usv_generic.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) from the [`usv_ardu_configs`](https://github.com/Field-Robotics-Lab/usv_ardu_configs) repository.
 - In MP, go to **CONFIG → Full Parameter List → Load from File** and select the file you just downloaded.

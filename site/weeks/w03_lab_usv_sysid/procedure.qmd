@@ -27,7 +27,7 @@ Read this whole page before heading to the field.
 
 ### 1.2 Day of
 
-- **Parameter files staged on the laptop.** You are given the [baseline `.param`](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/2026_05_06_baseline_3.2.param). Using mission planner, load this baseline setup on the autopilot. Load it before the first arm.
+- **Parameter files staged on the laptop.** You are given the [baseline `.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) (`usv_generic.param`). Using mission planner, load this baseline setup on the autopilot. Load it before the first arm.
 - **Roles:**
     - **Planner** — drives Mission Planner: monitors ARM and mode state (MANUAL, ACRO), verifies parameters, sets up real-time telemetry displays.
     - **Scribe** — keeps the test card and records UTC time + intent at every arming event. The scribe's notes are what make the resulting `.mat` files navigable during post-processing.

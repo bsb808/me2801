@@ -27,7 +27,7 @@ Centralized reference for the autopilot used across all USV labs (Lab 1 sysid, L
 
 ## Parameters
 
-The vehicle parameter snapshots (`.param` files) and per-lab baseline configurations live in [`utils/ardu_params/`](https://github.com/bsb808/me2801/tree/main/utils/ardu_params). See the [parameters reference page](parameters.qmd) for an overview, the [README](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/README.md) in that directory for the Mission Planner load procedure, and [stabilization.qmd](stabilization.qmd) for the `ATC_*` PID deep dive.
+The baseline parameter file for all USV labs is [`common/usv_generic.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) in the [`usv_ardu_configs`](https://github.com/Field-Robotics-Lab/usv_ardu_configs) repository. It holds only configuration settings, with no calibration or read-only values, so it is the file to load to return a boat to the baseline. Older vehicle parameter snapshots (`.param` files) live in [`utils/ardu_params/`](https://github.com/bsb808/me2801/tree/main/utils/ardu_params). See the [parameters reference page](parameters.qmd) for an overview, the [README](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/README.md) in that directory for the Mission Planner load procedure, and [stabilization.qmd](stabilization.qmd) for the `ATC_*` PID deep dive.
 
 ## Log Processing Pipeline
 

@@ -21,7 +21,8 @@ We use **ArduRover V4.6.3 (commit `3fc7011a`)** in these labs.
 
 | Location | Contents |
 |---|---|
-| [`utils/ardu_params/`](https://github.com/bsb808/me2801/tree/main/utils/ardu_params) | Versioned `.param` snapshots: factory-default reference and lab baselines |
+| [`usv_ardu_configs`](https://github.com/Field-Robotics-Lab/usv_ardu_configs) | Current lab baseline, [`common/usv_generic.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) (configuration only, no calibration or read-only values) |
+| [`utils/ardu_params/`](https://github.com/bsb808/me2801/tree/main/utils/ardu_params) | Older versioned `.param` snapshots: factory-default reference and earlier lab baselines |
 | [`utils/ardu_params/README.md`](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/README.md) | Step-by-step Mission Planner / QGroundControl load procedure and a baseline-vs-default summary |
 | `site/autopilot/parameters.qmd` (this page) | Reference: what departs from default and why, source-code anchors, discovered behavior |
 | [`site/autopilot/stabilization.qmd`](stabilization.qmd) | Architecture deep dive: how the `ATC_SPEED_*` and `ATC_STR_RAT_*` PID loops are wired together (Lab 2) |
@@ -69,7 +70,7 @@ See [atc_params.qmd](atc_params.qmd) for the per-parameter reference and [stabil
 - `GCS_PID_MASK = 2` — stream the steering PID's internal states (`PIDS_*`) to the GCS for real-time inspection.
 
 ### Calibration values (do not hand-edit)
-The baseline file also contains compass offsets/scales, accelerometer offsets, gyro offsets, barometer ground-pressure, and RC-channel endpoints. These are **vehicle- and location-specific** and are written by the calibration wizards. When loading the baseline onto a new vehicle, re-run the calibrations afterward.
+Compass offsets/scales, accelerometer offsets, gyro offsets and barometer ground-pressure are **vehicle- and location-specific** and are written by the calibration wizards. The current baseline, `usv_generic.param`, leaves these out, so loading it keeps a boat's existing calibration. The older snapshots in `utils/ardu_params/` include them; if you load one of those onto a different vehicle, re-run the calibrations afterward.
 
 ## Parameter reference conventions
 

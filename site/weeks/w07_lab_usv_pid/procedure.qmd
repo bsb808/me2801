@@ -31,7 +31,7 @@ Collect six step-response datasets per team: three parameter configurations × t
 
 ### 1.2 Day of
 
-- **Parameter files staged on the laptop.** You are given the [baseline `.param`](https://github.com/bsb808/me2801/blob/main/utils/ardu_params/2026_05_06_baseline_3.2.param) for the **Base** experiment.  The planner will be responsible for loading the appropriate parameter files for each experiment and ensuring they are correctly applied to the autopilot.
+- **Parameter files staged on the laptop.** You are given the [baseline `.param`](https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param) (`usv_generic.param`) for the **Base** experiment.  The planner will be responsible for loading the appropriate parameter files for each experiment and ensuring they are correctly applied to the autopilot.
 - **If using scripted steps, stage the script on the laptop.** Download [the step-input script](files/step_input.py){download="step_input.py"} and review the [script setup](#step-input-script).
 - **Roles:**
   - **Planner** — drives Mission Planner: monitors ARM and mode state (MANUAL, ACRO), modifies parameters between experiments, sets up real-time displays, and runs the step-input script if that method is chosen.
