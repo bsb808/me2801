@@ -193,28 +193,32 @@ ul.task-list li input[type="checkbox"] {
 </thead>
 <tbody>
 <tr class="odd">
-<td><a href="https://github.com/bsb808/me2801/tree/main/utils/ardu_params"><code>utils/ardu_params/</code></a></td>
-<td>Versioned <code>.param</code> snapshots: factory-default reference and lab baselines</td>
+<td><a href="https://github.com/Field-Robotics-Lab/usv_ardu_configs"><code>usv_ardu_configs</code></a></td>
+<td>Current lab baseline, <a href="https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param"><code>common/usv_generic.param</code></a> (configuration only, no calibration or read-only values)</td>
 </tr>
 <tr class="even">
+<td><a href="https://github.com/bsb808/me2801/tree/main/utils/ardu_params"><code>utils/ardu_params/</code></a></td>
+<td>Older versioned <code>.param</code> snapshots: factory-default reference and earlier lab baselines</td>
+</tr>
+<tr class="odd">
 <td><a href="https://github.com/bsb808/me2801/blob/main/utils/ardu_params/README.md"><code>utils/ardu_params/README.md</code></a></td>
 <td>Step-by-step Mission Planner / QGroundControl load procedure and a baseline-vs-default summary</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><code>site/autopilot/parameters.qmd</code> (this page)</td>
 <td>Reference: what departs from default and why, source-code anchors, discovered behavior</td>
 </tr>
-<tr class="even">
+<tr class="odd">
 <td><a href="../autopilot/stabilization.html"><code>site/autopilot/stabilization.qmd</code></a></td>
 <td>Architecture deep dive: how the <code>ATC_SPEED_*</code> and <code>ATC_STR_RAT_*</code> PID loops are wired together (Lab 2)</td>
 </tr>
-<tr class="odd">
+<tr class="even">
 <td><a href="../autopilot/atc_params.html"><code>site/autopilot/atc_params.qmd</code></a></td>
 <td>Per-parameter reference for the <code>ATC_*</code> controllers — units, ranges, vehicle values, source-code anchors</td>
 </tr>
 </tbody>
 </table>
-<p>A parameter file is the simplest reproducible record of an autopilot configuration. To reproduce a lab setup on a different vehicle: load the file via Mission Planner, reboot, then re-run the per-vehicle calibrations (compass, accelerometer, RC) — the calibrated values in the <code>.param</code> file belong to the vehicle the file was captured from.</p>
+<p>A parameter file is the simplest reproducible record of an autopilot configuration. To return a boat to the lab setup, load the baseline <code>usv_generic.param</code> via Mission Planner, write the parameters and reboot. The baseline carries no sensor calibration, so the boat keeps its own compass and accelerometer calibration. It does set the RC channel endpoints, which deliberately limit the minimum and maximum commands, so do not re-run the radio calibration afterward. All boats use only the external Here3 compass (compass 1).</p>
 </section>
 <section id="baseline-configuration-departures-from-factory-default" class="level2">
 <h2 class="anchored" data-anchor-id="baseline-configuration-departures-from-factory-default">Baseline configuration — departures from factory default</h2>
@@ -270,7 +274,7 @@ ul.task-list li input[type="checkbox"] {
 </section>
 <section id="calibration-values-do-not-hand-edit" class="level3">
 <h3 class="anchored" data-anchor-id="calibration-values-do-not-hand-edit">Calibration values (do not hand-edit)</h3>
-<p>The baseline file also contains compass offsets/scales, accelerometer offsets, gyro offsets, barometer ground-pressure, and RC-channel endpoints. These are <strong>vehicle- and location-specific</strong> and are written by the calibration wizards. When loading the baseline onto a new vehicle, re-run the calibrations afterward.</p>
+<p>Compass offsets/scales, accelerometer offsets, gyro offsets and barometer ground-pressure are <strong>vehicle- and location-specific</strong> and are written by the calibration wizards. The current baseline, <code>usv_generic.param</code>, leaves these out, so loading it keeps a boat’s existing calibration. The older snapshots in <code>utils/ardu_params/</code> include them; if you load one of those onto a different vehicle, re-run the calibrations afterward.</p>
 </section>
 </section>
 <section id="parameter-reference-conventions" class="level2">

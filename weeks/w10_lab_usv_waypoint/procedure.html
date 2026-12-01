@@ -214,7 +214,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <li><a href="https://ardupilot.org/rover/docs/parameters.html#wp-radius-waypoint-radius"><code>WP_RADIUS = 1</code></a>: Sets the acceptance radius for each waypoint to 1 meter. For the competition to be fair, all teams should use the same acceptance radius.</li>
 <li><a href="https://ardupilot.org/rover/docs/parameters.html#fs-action-failsafe-action"><code>FS_ACTION = 0</code></a>: Disables the failsafe behavior of the autopilot. If the autopilot detects a failure condition (e.g.&nbsp;loss of R/C signal, loss of GPS, low battery) the mission continues uninterrupted. The USV will likely lose connection to the R/C transmitter at the far side of the lake; if this value is non-zero, that failsafe will halt the mission.</li>
 </ul>
-<p>The full parameter file from the instructors’ baseline is here: <a href="docs/2026_05_29_proto.param"><code>docs/2026_05_29_proto.param</code></a>. We would recommend searching through this if you have questions, but using this full file will overwrite your stabilization-layer tuning from Lab 2, so we recommend just changing the parameters above for the baseline runs and then using this file as a reference for any other parameter changes you want to make.</p>
+<p>The baseline parameter file for all USV labs is <a href="https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param"><code>usv_generic.param</code></a>. It is a useful reference if you have questions, and it is the file to load if you need to return the boat to the baseline. Loading it will overwrite your stabilization-layer tuning from Lab 2, though, so we recommend just changing the parameters above for the baseline runs.</p>
 <div class="quarto-figure quarto-figure-center">
 <figure class="figure">
 <p><img src="images/mp_no_rc_failsafe.png" class="img-fluid figure-img"></p>
@@ -226,7 +226,7 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 <h2 class="anchored" data-anchor-id="pre-lab">1. Pre-lab</h2>
 <ul>
 <li>Confirm all hardware: boat, batteries (vehicle + autopilot + R/C + ground laptop), 900 MHz radio, R/C transmitter.</li>
-<li>Mission file loaded on the ground laptop. Lab-2 baseline <code>.param</code> on hand.</li>
+<li>Mission file loaded on the ground laptop. Baseline <a href="https://github.com/Field-Robotics-Lab/usv_ardu_configs/blob/main/common/usv_generic.param"><code>usv_generic.param</code></a> on hand.</li>
 <li>Roles assigned (Planner / Scribe / Pilot).</li>
 <li>Scribe template ready (UTC time + intent per arm).</li>
 </ul>
