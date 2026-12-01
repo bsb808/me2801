@@ -29,4 +29,5 @@ A short checklist for powering the USV up before an experiment and powering it d
 - [ ] **Recover the boat** and open the cover.
 - [ ] **Power off** the propulsion (ESC) and the Cube autopilot, and disconnect all batteries.
 - [ ] **Recover the logs.** Remove the SD card, copy the `.BIN` files to the [shared data repository](https://nps01-my.sharepoint.com/:f:/g/personal/bbingham_nps_edu/IgBrVQgpC7VsQ4pnhatXVfWBAatl-so1kOaAatxqty9Bj7g?e=C0EGzJ) (`ME2801_USV_Shared`) in your team's subfolder, and take a quick look at them before you leave the field.
-- [ ] **Drain and stow.** Pull the drain plug to drain the hull, put the batteries on the chargers, and stow the boat with the team's lab materials (900 MHz radio, R/C transmitter).
+- [ ] **Drain and dry.** Pull the drain plug and empty any water from the hull, then leave the boat open (cover off, drain plug out) so it can dry.
+- [ ] **Stow.** Put the batteries on the chargers and stow the boat with the team's lab materials (900 MHz radio, R/C transmitter).
