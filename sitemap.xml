@@ -2,94 +2,98 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w10_lab_usv_waypoint/procedure.html</loc>
-    <lastmod>2026-11-30T16:48:36.137Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.438Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w10_lab_usv_waypoint/index.html</loc>
-    <lastmod>2026-11-30T16:48:36.137Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.438Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w07_lab_usv_pid/procedure.html</loc>
-    <lastmod>2026-11-30T16:48:36.092Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.387Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w07_lab_usv_pid/deliverable.html</loc>
-    <lastmod>2026-11-30T16:48:36.077Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.371Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w03_lab_usv_sysid/procedure.html</loc>
-    <lastmod>2026-11-30T16:48:36.015Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.301Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/syllabus.html</loc>
-    <lastmod>2026-11-30T16:48:35.953Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.233Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/index.html</loc>
-    <lastmod>2026-11-30T16:48:35.953Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.233Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/autopilot/stabilization.html</loc>
-    <lastmod>2026-11-30T16:48:35.945Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.225Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/autopilot/index.html</loc>
-    <lastmod>2026-11-30T16:48:35.945Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bsb808.github.io/me2801/assignments.html</loc>
-    <lastmod>2026-11-30T16:48:35.941Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bsb808.github.io/me2801/archive/ay26q3/schedule.html</loc>
-    <lastmod>2026-11-30T16:48:35.941Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bsb808.github.io/me2801/archive/ay26q3/assignments.html</loc>
-    <lastmod>2026-11-30T16:48:35.940Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bsb808.github.io/me2801/archive/ay26q3/oral-exam.html</loc>
-    <lastmod>2026-11-30T16:48:35.941Z</lastmod>
-  </url>
-  <url>
-    <loc>https://bsb808.github.io/me2801/archive/index.html</loc>
-    <lastmod>2026-11-30T16:48:35.941Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.225Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/autopilot/atc_params.html</loc>
-    <lastmod>2026-11-30T16:48:35.941Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/archive/index.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/archive/ay26q3/oral-exam.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/archive/ay26q3/assignments.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/archive/ay26q3/schedule.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/assignments.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
+  </url>
+  <url>
+    <loc>https://bsb808.github.io/me2801/autopilot/checklist.html</loc>
+    <lastmod>2026-12-01T19:55:26.218Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/autopilot/parameters.html</loc>
-    <lastmod>2026-11-30T16:48:35.945Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.225Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/autopilot/waypoint_navigation.html</loc>
-    <lastmod>2026-11-30T16:48:35.945Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.225Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/oral-exam.html</loc>
-    <lastmod>2026-11-30T16:48:35.953Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.233Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w03_lab_usv_sysid/index.html</loc>
-    <lastmod>2026-11-30T16:48:36.015Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.301Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w03_lab_usv_sysid/provisioning.html</loc>
-    <lastmod>2026-11-30T16:48:36.015Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.301Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w07_lab_usv_pid/index.html</loc>
-    <lastmod>2026-11-30T16:48:36.091Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.386Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w07_lab_usv_pid/results.html</loc>
-    <lastmod>2026-11-30T16:48:36.092Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.387Z</lastmod>
   </url>
   <url>
     <loc>https://bsb808.github.io/me2801/weeks/w10_lab_usv_waypoint/leaderboard_ay26q3.html</loc>
-    <lastmod>2026-11-30T16:48:36.137Z</lastmod>
+    <lastmod>2026-12-01T19:55:26.438Z</lastmod>
   </url>
 </urlset>
