@@ -7,6 +7,7 @@ A short checklist for powering the USV up before an experiment and powering it d
 
 ## Startup
 
+- [ ] **Level the boat.** Set the USV on a flat, level surface and keep it still while the autopilot starts up; the autopilot calibrates its sensors at boot, and a tilted or moving boat can cause ARMing problems.
 - [ ] **Power on.** With the USV open (cover off), power on the Cube autopilot and the propulsion system. Don't forget to switch on the ESC.
 - [ ] **Watch the autopilot boot.** You should hear a startup tone, then see the LEDs light up on the Here3 (or Here3+) GPS receiver. See the Here3 manual for [what the LED colors and patterns mean](https://docs.cubepilot.org/here-3-3+/here-3-manual#id-3.-led-defination-with-ardupilot-firmware).
 - [ ] **Monitor status in Mission Planner.** Open the **Data** view and watch both the **Messages** tab and the HUD for status updates.
