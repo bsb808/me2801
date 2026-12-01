@@ -28,7 +28,7 @@ We use **ArduRover V4.6.3 (commit `3fc7011a`)** in these labs.
 | [`site/autopilot/stabilization.qmd`](stabilization.qmd) | Architecture deep dive: how the `ATC_SPEED_*` and `ATC_STR_RAT_*` PID loops are wired together (Lab 2) |
 | [`site/autopilot/atc_params.qmd`](atc_params.qmd) | Per-parameter reference for the `ATC_*` controllers — units, ranges, vehicle values, source-code anchors |
 
-A parameter file is the simplest reproducible record of an autopilot configuration. To reproduce a lab setup on a different vehicle: load the file via Mission Planner, reboot, then re-run the per-vehicle calibrations (compass, accelerometer, RC) — the calibrated values in the `.param` file belong to the vehicle the file was captured from.
+A parameter file is the simplest reproducible record of an autopilot configuration. To return a boat to the lab setup, load the baseline `usv_generic.param` via Mission Planner, write the parameters and reboot. The baseline carries no sensor calibration, so the boat keeps its own compass and accelerometer calibration. It does set the RC channel endpoints, which deliberately limit the minimum and maximum commands, so do not re-run the radio calibration afterward. All boats use only the external Here3 compass (compass 1).
 
 ## Baseline configuration — departures from factory default
 
