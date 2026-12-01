@@ -1,0 +1,31 @@
+---
+title: "USV Startup and Shutdown Checklist"
+subtitle: "Quick reference for every USV lab"
+---
+
+A short checklist for powering the USV up before an experiment and powering it down afterwards. Each lab's procedure adds its own steps (parameters, roles, data collection) on top of this.
+
+## Startup
+
+- [ ] **Power on.** With the USV open (cover off), power on the Cube autopilot and the propulsion system. Don't forget to switch on the ESC.
+- [ ] **Watch the autopilot boot.** You should hear a startup tone, then see the LEDs light up on the Here3 (or Here3+) GPS receiver. See the Here3 manual for [what the LED colors and patterns mean](https://docs.cubepilot.org/here-3-3+/here-3-manual#id-3.-led-defination-with-ardupilot-firmware).
+- [ ] **Monitor status in Mission Planner.** Open the **Data** view and watch both the **Messages** tab and the HUD for status updates.
+- [ ] **ARM.** Nothing actuates until the autopilot is ARMed. Common reasons it refuses to ARM:
+    - Low temperature: the IMU heater needs a few minutes to warm up (see the figure below).
+    - EKF not ready.
+    - No GPS fix.
+    - Accelerometer or compass calibration needed.
+
+  If ARMing fails, the Data view (Messages tab and HUD) tells you why.
+- [ ] **Check R/C control.** Once ARMed, in **MANUAL** mode, verify that the R/C transmitter drives the throttle and rudder. This tests the R/C link. If the controls don't respond, check that the R/C receiver is still bound to the transmitter.
+- [ ] **Close up.** Secure the USV cover and the drain plug. Do this last, once you know the boat is ready to launch.
+
+![Mission Planner Data view while the autopilot warms up. The HUD shows `DISARMED`, `Not Ready to Arm` and the pre-arm message `PreArm: heater temp low (38.6 < 40)`. Wait a few minutes for the heater to reach temperature; the message clears on its own.](images/mp_data_warmup.png){width=60%}
+
+## Shutdown
+
+- [ ] **DISARM** the autopilot. This also closes the current log file.
+- [ ] **Recover the boat** and open the cover.
+- [ ] **Power off** the propulsion (ESC) and the Cube autopilot, and disconnect all batteries.
+- [ ] **Recover the logs.** Remove the SD card, copy the `.BIN` files to the [shared data repository](https://nps01-my.sharepoint.com/:f:/g/personal/bbingham_nps_edu/IgBrVQgpC7VsQ4pnhatXVfWBAatl-so1kOaAatxqty9Bj7g?e=C0EGzJ) (`ME2801_USV_Shared`) in your team's subfolder, and take a quick look at them before you leave the field.
+- [ ] **Drain and stow.** Pull the drain plug to drain the hull, put the batteries on the chargers, and stow the boat with the team's lab materials (900 MHz radio, R/C transmitter).

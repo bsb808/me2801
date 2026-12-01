@@ -38,6 +38,7 @@ The full parameter file from the instructors' baseline is here: [`docs/2026_05_2
 
 ## 2. Shore setup
 
+- Power up with the [USV startup and shutdown checklist](../../autopilot/checklist.qmd).
 - Standard ArduRover bring-up (see [Lab 2 Procedure §2](../w07_lab_usv_pid/procedure.qmd) for the detailed checklist — same vehicle, same telemetry, same baseline confirmation).
 - Upload the mission file to the autopilot via Mission Planner.
 - Confirm waypoints render correctly on the Mission Planner map.

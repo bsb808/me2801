@@ -40,7 +40,7 @@ Collect six step-response datasets per team: three parameter configurations × t
 
 ## 2. Shore setup
 
-As in Lab 1, confirm the following at the launch site before any data collection. 
+As in Lab 1, confirm the following at the launch site before any data collection. For the power-up and power-down steps themselves, keep the [USV startup and shutdown checklist](../../autopilot/checklist.qmd) handy.
 
 - **Safety.** Stay clear of the propellers whenever the boat's propulsion battery is connected.
 - **SD card** in the autopilot.

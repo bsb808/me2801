@@ -18,6 +18,7 @@ Centralized reference for the autopilot used across all USV labs (Lab 1 sysid, L
 
 ## Documentation
 
+- **[Startup and shutdown checklist](checklist.qmd)** — quick power-up and power-down reference for every USV lab, including common reasons the autopilot won't ARM.
 - **[Autopilot parameters](parameters.qmd)** — how parameters are stored and loaded, baseline-vs-default summary, source-code anchors, and a running list of undocumented behavior we've discovered.
 - **[Stabilization layer — speed and yaw-rate PID](stabilization.qmd)** — architecture of the lowest-level control loops, with full log-channel reference.
 - **[Waypoint navigation (boats)](waypoint_navigation.qmd)** — conceptual overview of how a mission of waypoints becomes the speed and yaw-rate setpoints that the stabilization layer chases, with the PID analogy drawn explicitly.

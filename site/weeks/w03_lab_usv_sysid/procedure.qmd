@@ -37,7 +37,7 @@ Keep in mind that we will be rotating these roles as the labs progress, so every
 
 ## 2. Shore setup
 
-Confirm the following at the launch site before any data collection. (This is the canonical shore-setup checklist; Lab 2 and Lab 3 back-reference it.)
+Confirm the following at the launch site before any data collection. (This is the canonical shore-setup checklist; Lab 2 and Lab 3 back-reference it.) For the power-up and power-down steps themselves, keep the [USV startup and shutdown checklist](../../autopilot/checklist.qmd) handy.
 
 - **Safety.** Stay clear of the propellers whenever the boat's propulsion battery is connected.
 - **SD card** in the autopilot.
