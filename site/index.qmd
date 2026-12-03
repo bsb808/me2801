@@ -39,7 +39,7 @@ aliases:
 | [10](#week-10) | Mon 30 Nov | Frequency response introduction | [<i class="bi bi-book" aria-label="Reading"></i> RQ6](#week-10 "Reading for quiz 6") | [<i class="bi bi-card-list" aria-label="Week details"></i>](#week-10 "Slides and animations") |  |
 |  | Tue | *async* — Sketching Bode plots using building blocks |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](#week-10 "Handout, slides and videos")  |  |
 |  | Wed 2 Dec | *in-person* — Lab 2 redux and Lab 3 first try |  |  |  |
-|  | Thu | *in-person* — Bode sketching and HW5 session |  | | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "HW5") HW5 (Fri) |
+|  | Thu | *in-person* — Bode sketching and HW5 session; Lab 2 preliminary results |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](weeks/w07_lab_usv_pid/results_ay27q1.qmd "Lab 2 preliminary results") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "HW5") HW5 (Fri) |
 | [11](#week-11) | 7–10 Dec | [Final oral exams](oral-exam.qmd); optional lab days ^§^ |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](oral-exam.qmd "Format, content and sample questions") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 2") Lab 2 (Fri 11 Dec) · [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 3") Lab 3 (Thu 17 Dec) |
 :::
 
@@ -254,6 +254,7 @@ See the [Lab 1 overview and procedure](weeks/w03_lab_usv_sysid/index.qmd) for th
 
 **Thursday (in person):** Bode sketching and HW5 session
 
+- Lab 2: review the [preliminary results from this quarter](weeks/w07_lab_usv_pid/results_ay27q1.qmd).
 - Before class: watch the Tuesday videos.
 - Interactive: [Bode sketching, step by step](weeks/w08_freq_response_part1/files/bode_sketch_demo.html) walks five types of transfer function through the sketching routine, one step at a time.
 

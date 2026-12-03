@@ -1,0 +1,32 @@
+---
+title: "Lab 2 — Preliminary Results (AY27Q1)"
+subtitle: "Week 7 · {{< var quarter >}}"
+page-layout: full
+toc: true
+---
+
+[← Back to Lab 2 overview](index.qmd)
+
+## Base — Speed
+
+![](images/ay27q1/base_speed.png){width=100%}
+
+## FeedForward — Speed
+
+![](images/ay27q1/ff_speed.png){width=100%}
+
+## Tuned — Speed
+
+![](images/ay27q1/tuned_speed.png){width=100%}
+
+## Base — Yaw rate
+
+![](images/ay27q1/base_yaw.png){width=100%}
+
+## FeedForward — Yaw rate
+
+![](images/ay27q1/ff_yaw.png){width=100%}
+
+## Tuned — Yaw rate
+
+![](images/ay27q1/tuned_yaw.png){width=100%}
