@@ -4,8 +4,75 @@ title: "Final Oral Exam"
 
 *Quarter:* {{< var quarter >}}
 
-The final exam is an individual oral examination, held in Week 11 (7–10 December).
+## Overview
 
-::: {.callout-note}
-Details will be posted later in the quarter.
-:::
+The final exam is an individual oral examination. The goal is to give you an opportunity to demonstrate your understanding of the core concepts from the course. The exam covers the full range of course topics, from Laplace transforms and transfer functions through time response, block diagrams and feedback, steady-state error, PID control and frequency response. The emphasis is on asessing your understanding, ability to apply and to explain the course topics. 
+
+## Format: 20 + 20
+
+Each student has 20 minutes of preparation followed by a 20-minute discussion with the instructor.
+
+At the beginning of the preparation phase you receive the exam, consisting of 2–3 open-ended questions. You have 20 minutes to read them, think, and write your own notes.  The discussion phase follows where you explain your reasoning.  The discussion is intended to assess your understanding and ability to apply the course concepts.
+
+## Content
+
+The exam questions assess your understanding of, and ability to apply, the knowledge and skills from the weekly assignments and the USV labs.
+
+The recommended way to study is to focus on the content of the homework assignments and labs. Review these materials with an eye toward the underlying concepts, not the specific numbers. Be ready to explain why a result comes out the way it does and what it signifies in the context of the system under test.
+
+## Sample Questions
+
+The questions below are representative of the style and depth of the exam. They are not a comprehensive study guide of specific topics.
+
+**Sample 1.** A spacecraft electronics bay is kept warm by an electric heater. The temperature $T$ of the bay (measured relative to the environment) is governed by
+
+$\dot{T} + aT = bQ$
+
+where $Q$ is the heater power (the input), $a$ is the thermal decay rate (how fast the bay loses heat to space), and $b$ relates heater power to the rate of temperature rise.
+
+Take the Laplace transform and find the transfer function $G(s) = T(s)/Q(s)$. What are the DC gain and time constant, and what do they tell you about the bay's thermal behavior?
+
+**Sample 2.** A system has poles at $s = -10$ and $s = -1 \pm 2j$. Without computing anything, describe the form of the natural response. Which pole dominates at large time, and what does that mean for how you would model this system if you needed a simpler approximation?
+
+**Sample 3.** During Lab 1 you identified the surge dynamics of the USV as a first-order transfer function. Walk me through what the DC gain and time constant mean physically for that vehicle. How would you use those parameters to design and tune a PID speed controller?
+
+**Sample 4.** Sketch the Bode plot of a proportional-derivative controller, $C(s) = K_p + s \, K_d$, where $K_p = 10$ and $K_d = 1$. Use this sketch to explain why high-frequency sensor noise may cause problems in a feedback controller.
+
+## Logistics
+
+### Sign up
+
+Each student signs up for one exam slot during Week 11 (7–10 December). The slot time is the start of your 20-minute conversation; your preparation period begins 20 minutes earlier.
+
+* [Sign-up link](https://nps01-my.sharepoint.com/:x:/g/personal/bbingham_nps_edu/IQAQef5RPZfrQK2HifrmRi5jASXzz4Qi5j43z-xUXUh34DY?e=o5WjGM)
+
+### Preparation
+
+* Arrive at the Arrival time indicated in the sign-up sheet - this is when the preparation period begins.  Please wait outside the room while the student before you finishes their preparation.
+* You receive 2–3 written questions and have that time to read them, think, and write notes and your 20-minute preparation period begins.
+
+### Exam
+
+The exam itself is 20 minutes, one-on-one with the instructor. Expect to discuss your reasoning, sketch diagrams, and work through quantitative questions verbally. There is no separate written component during the exam period; the preparation time is your only writing time. At the end you submit your notes sheet, scratch paper and anything else you wrote during the exam.
+
+### What is provided
+
+Copies of the following handouts from the class will be available for your reference:
+
+- [Nise Handout](handouts/nise-handout.pdf)
+- [Partial Fraction Expansion — Complex Poles](handouts/partialfractionexpansion_complex.pdf)
+- [Bode Plot Paper](handouts/bode2_nolabel.png)
+- [Bode Plot Building Blocks](handouts/bodebuildingblocks2.pdf)
+
+Blank scratch paper is also provided.
+
+### What to bring
+
+* Pencil or pen, and a calculator if you find one helpful.
+* One sheet of notes, if you choose to prepare one. The notes sheet is limited to a single-sided letter page, and it is submitted with your exam.
+
+No textbooks, other notes, or electronic devices (phones, computers) are permitted during the preparation period or the exam.
+
+### Honor code
+
+Do not convey information about the exam to your classmates in any way. To maintain equity (and avoid a moral hazard) this is a total constraint: no discussion of any kind until all exams are complete. Likewise, do not ask classmates who have already taken the exam about the experience, not even a simple "how was it?".
