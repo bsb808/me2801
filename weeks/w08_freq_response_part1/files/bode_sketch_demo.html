@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bode Sketching Step by Step</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=STIX+Two+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: an engineering-pad worksheet on the left that fills in as you step, the Bode paper on the right. */
+:root {
+  --bg: #eef2ec;
+  --panel: #fbfcf9;
+  --ink: #17262a;
+  --ink-2: #55676a;
+  --rule: #cfdacf;
+  --grid: #a5bca8;
+  --grid-minor: #dde7dc;
+  --accent: #0c6a5d;
+  --accent-ink: #ffffff;
+  --exact: #ec4647;
+  --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600; --s5: #ee7fac; --s6: #008a17; --s7: #6a4ce2;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  --font-math: "STIX Two Text", "Cambria Math", "Times New Roman", serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0f1615; --panel: #161f1d; --ink: #e7efea; --ink-2: #9bada8; --rule: #2a3935;
+    --grid: #33453f; --grid-minor: #212d2a; --accent: #58cdb3; --accent-ink: #06211c; --exact: #eb6263;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0f1615; --panel: #161f1d; --ink: #e7efea; --ink-2: #9bada8; --rule: #2a3935;
+  --grid: #33453f; --grid-minor: #212d2a; --accent: #58cdb3; --accent-ink: #06211c; --exact: #eb6263;
+  --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05; --s5: #e24d8b; --s6: #0aac23; --s7: #9887ef;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5; }
+.page { max-width: 1280px; margin: 0 auto; padding: 20px 20px 40px; display: flex; flex-direction: column; gap: 16px; }
+header h1 { font-size: 24px; font-weight: 600; margin: 0; text-wrap: balance; letter-spacing: -0.01em; }
+header p { margin: 4px 0 0; color: var(--ink-2); max-width: 70ch; }
+.tabs { display: flex; flex-wrap: wrap; gap: 8px; }
+.tabs button { font: inherit; font-size: 14px; color: var(--ink); background: var(--panel); border: 1px solid var(--rule); border-radius: 6px; padding: 7px 12px; cursor: pointer; text-align: left; }
+.tabs button small { display: block; color: var(--ink-2); font-size: 12px; }
+.tabs button[aria-selected="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.tabs button[aria-selected="true"] small { color: var(--accent); }
+button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.main { display: grid; grid-template-columns: minmax(300px, 400px) minmax(0, 1fr); gap: 16px; align-items: start; }
+@media (max-width: 880px) { .main { grid-template-columns: minmax(0, 1fr); } }
+.card { background: var(--panel); border: 1px solid var(--rule); border-radius: 8px; padding: 16px; min-width: 0; }
+.right { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+h2 { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--ink-2); margin: 0 0 8px; }
+.ws { display: flex; flex-direction: column; gap: 16px; }
+.ws section[hidden] { display: none; }
+.math { font-family: var(--font-math); font-size: 19px; display: flex; align-items: center; flex-wrap: wrap; gap: 6px; overflow-x: auto; padding: 2px 0; }
+.math i { font-style: italic; }
+.fr { display: inline-flex; flex-direction: column; align-items: center; vertical-align: middle; }
+.fr > span { padding: 1px 6px; white-space: nowrap; }
+.fr > span:first-child { border-bottom: 1.5px solid var(--ink); }
+.note { color: var(--ink-2); font-size: 14px; margin: 6px 0 0; }
+table { border-collapse: collapse; width: 100%; font-size: 13.5px; }
+th { text-align: left; font-weight: 500; color: var(--ink-2); font-size: 12px; padding: 4px 6px; border-bottom: 1px solid var(--rule); }
+td { padding: 6px; border-bottom: 1px solid var(--rule); vertical-align: middle; }
+td.num, th.num { text-align: right; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; }
+td .mi { font-family: var(--font-math); font-size: 15px; white-space: nowrap; }
+td.num { white-space: nowrap; }
+td.blk-cell { white-space: nowrap; }
+tr.pending td { opacity: 0.45; }
+tr.focus td { background: color-mix(in srgb, var(--accent) 12%, transparent); }
+.sw { display: inline-block; width: 14px; height: 4px; border-radius: 2px; margin-right: 8px; vertical-align: middle; }
+.tblwrap { overflow-x: auto; }
+.stepcard { display: flex; flex-direction: column; gap: 10px; }
+.stephead { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+.phase { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); }
+.steptitle { font-size: 19px; font-weight: 600; margin: 0; text-wrap: balance; }
+.steptext { margin: 0; max-width: 72ch; }
+.steptext .m { font-family: var(--font-math); font-size: 1.1em; }
+.controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.controls button { font: inherit; font-weight: 500; border-radius: 6px; padding: 7px 16px; cursor: pointer; border: 1px solid var(--rule); background: var(--panel); color: var(--ink); }
+.controls button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+.controls button:disabled { opacity: 0.4; cursor: default; }
+.count { color: var(--ink-2); font-size: 13px; font-variant-numeric: tabular-nums; }
+.ticks { display: flex; gap: 3px; flex: 1 1 200px; min-width: 160px; }
+.ticks button { flex: 1; height: 8px; padding: 0; border: 0; border-radius: 2px; background: var(--rule); cursor: pointer; }
+.ticks button.done { background: color-mix(in srgb, var(--accent) 50%, var(--rule)); }
+.ticks button.cur { background: var(--accent); }
+.ticks button.gap { margin-left: 6px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+.legend .ln { width: 22px; height: 0; border-top: 3.5px solid var(--ink); }
+.legend .ln.ex { border-top: 2px solid var(--exact); }
+.legend .ln.bl { border-top: 2px solid var(--s1); }
+svg { display: block; width: 100%; height: auto; }
+svg text { font-family: var(--font-mono); font-size: 11px; fill: var(--ink-2); }
+svg text.axt { font-family: var(--font-body); font-size: 12px; }
+svg text.lab { fill: var(--ink); font-weight: 500; }
+.gmaj { stroke: var(--grid); stroke-width: 1; }
+.gmin { stroke: var(--grid-minor); stroke-width: 1; }
+.frame { fill: none; stroke: var(--ink-2); stroke-width: 1; }
+.brk { stroke: var(--ink-2); stroke-width: 1; stroke-dasharray: 3 4; opacity: 0.7; }
+.blk { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.blk.dim { opacity: 0.4; stroke-width: 1.5; }
+.blk.focus { stroke-width: 3; }
+.comp { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; stroke-linecap: round; }
+.exact { fill: none; stroke: var(--exact); stroke-width: 2; }
+.dot { fill: var(--ink); stroke: var(--panel); stroke-width: 2; }
+.draw { stroke-dasharray: 1; stroke-dashoffset: 1; animation: draw 0.8s ease-out forwards; }
+.fade { animation: fade 0.6s ease-out; }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .draw, .fade { animation: none; stroke-dasharray: none; stroke-dashoffset: 0; } }
+.cross { stroke: var(--ink-2); stroke-width: 1; }
+.readout { font-family: var(--font-mono); font-size: 12.5px; color: var(--ink-2); min-height: 1.5em; font-variant-numeric: tabular-nums; }
+.custom { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.custom label { display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; color: var(--ink-2); }
+.custom input { font: inherit; font-family: var(--font-mono); font-size: 13px; padding: 6px 8px; border: 1px solid var(--rule); border-radius: 6px; background: var(--bg); color: var(--ink); min-width: 0; }
+.custom .full { grid-column: 1 / -1; }
+.custom button { font: inherit; font-weight: 500; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent); background: var(--accent); color: var(--accent-ink); cursor: pointer; justify-self: start; }
+.err { color: var(--exact); font-size: 13px; margin: 0; }
+footer { color: var(--ink-2); font-size: 13px; max-width: 80ch; }
+kbd { font-family: var(--font-mono); font-size: 12px; border: 1px solid var(--rule); border-radius: 4px; padding: 0 5px; background: var(--panel); }
+</style>
+</head>
+<body>
+<div class="page">
+  <header>
+    <h1>Bode sketching, step by step</h1>
+    <p>ME 2801 Week 10. Five types in order, each adding one new idea. Every example follows the same routine: write the Bode form, list the building blocks, add the magnitude slopes, add the phase ramps, then check the straight lines against the exact curve.</p>
+  </header>
+
+  <div class="tabs" id="tabs" role="tablist" aria-label="Examples"></div>
+
+  <div class="main">
+    <div class="card ws" id="ws">
+      <section id="wsCustom" hidden>
+        <h2>Your transfer function</h2>
+        <form class="custom" id="customForm">
+          <label>Gain K<input id="cK" value="5" inputmode="decimal"></label>
+          <label>Zeros at s = −z (0 for s)<input id="cZ" value="" placeholder="e.g. 4"></label>
+          <label class="full">Poles at s = −p (0 for 1/s)<input id="cP" value="0, 20" placeholder="e.g. 0, 20"></label>
+          <label class="full">Second-order poles as ωn ζ; ωn ζ<input id="cS" value="" placeholder="e.g. 10 0.2"></label>
+          <button type="submit">Sketch it</button>
+          <p class="err full" id="cErr" hidden></p>
+        </form>
+      </section>
+      <section id="wsGiven">
+        <h2>Transfer function</h2>
+        <div class="math" id="given"></div>
+      </section>
+      <section id="wsForm">
+        <h2>Bode form</h2>
+        <div class="math" id="bform"></div>
+        <p class="note" id="bnote"></p>
+      </section>
+      <section id="wsBlocks">
+        <h2>Building blocks</h2>
+        <div class="tblwrap"><table id="btable"></table></div>
+      </section>
+      <section id="wsCorners">
+        <h2>Phase corners</h2>
+        <div class="tblwrap"><table id="ctable"></table></div>
+      </section>
+    </div>
+
+    <div class="right">
+      <div class="card stepcard">
+        <div class="stephead"><span class="phase" id="phase"></span><span class="count" id="count"></span></div>
+        <h3 class="steptitle" id="stitle"></h3>
+        <p class="steptext" id="stext"></p>
+        <div class="controls">
+          <button id="prev" type="button">Back</button>
+          <button id="next" type="button" class="primary">Next step</button>
+          <div class="ticks" id="ticks" aria-label="Jump to step"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="legend">
+          <span><i class="ln bl"></i>one building block (colors match the table)</span>
+          <span><i class="ln"></i>sketch: sum of the blocks</span>
+          <span><i class="ln ex"></i>exact response</span>
+        </div>
+        <svg id="plot" viewBox="0 0 780 566" role="img" aria-label="Bode plot sketch: magnitude and phase versus frequency"></svg>
+        <div class="readout" id="readout">Move over the plot to read values.</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>Keys: <kbd>→</kbd> next step, <kbd>←</kbd> back. Phase ramps use the course convention: ±45°/decade from one decade below the break to one decade above (±90°/decade for a second-order pair).</footer>
+</div>
+
+<script>
+"use strict";
+// ---------------------------------------------------------------- examples
+// G(s) = K * prod(s + z) / ( prod(s + p) * prod(s^2 + 2 zeta wn s + wn^2) ), with z or p = 0 meaning s or 1/s.
+// To add an example, append to DEMOS. Optional: K0 (give the Bode gain directly), given (HTML override), formNote.
+const S = '<i>s</i>';
+const DEMOS = [
+  { id: 'real-pole', name: '1 · One real pole', sub: 'USV surge: 5.1 / (1.3s + 1)', K0: 5.1, zeros: [], poles: [1 / 1.3], so2: [],
+    given: fr('5.1', `1.3${S} + 1`),
+    lesson: 'The starting case: a gain and one real pole. The magnitude bends once at the break frequency and the phase ramps across two decades.',
+    formNote: 'Already in Bode form, since 1.3<i>s</i> + 1 = <i>s</i>/0.769 + 1. The time constant τ = 1.3 s sets the break frequency 1/τ = 0.769 rad/s, and K<sub>0</sub> = 5.1 is the DC gain.' },
+  { id: 'zero-and-pole', name: '2 · A zero and a pole', sub: '20(s + 2) / (s + 50)', K: 20, zeros: [2], poles: [50], so2: [],
+    lesson: 'New here: two breaks, so slopes add and cancel. The transfer function is not in Bode form, so K<sub>0</sub> has to be worked out first.' },
+  { id: 'integrator-and-pole', name: '3 · Integrator and a pole', sub: '50 / s(s + 5)', K: 50, zeros: [], poles: [0, 5], so2: [],
+    lesson: 'New here: a 1/s factor. There is no flat low-frequency level to start from, so the starting point takes a calculation, and the phase starts at −90°.' },
+  { id: 'several-breaks', name: '4 · Several breaks', sub: '(s + 3) / s(s + 1)(s + 2)', K: 1, zeros: [3], poles: [0, 1, 2], so2: [],
+    lesson: 'The full routine on the chapter worked example: an integrator, two poles and a zero with breaks close together, so the phase ramps overlap.' },
+  { id: 'second-order', name: '5 · Second-order pair', sub: '400 / (s² + 4s + 100)', K: 400, zeros: [], poles: [], so2: [{ wn: 10, zeta: 0.2 }],
+    lesson: 'New here: a complex pole pair. It sketches like two poles at ω<sub>n</sub>, and it is the one case where the straight lines hide something important.' },
+  { id: 'your-own', name: 'Your own', sub: 'enter poles and zeros', K: 5, zeros: [], poles: [0, 20], so2: [], custom: true },
+];
+
+// ---------------------------------------------------------------- helpers
+function fr(n, d) { return `<span class="fr"><span>${n}</span><span>${d}</span></span>`; }
+function fmt(x, sig = 3) { if (!isFinite(x)) return '∞'; if (Math.abs(x) < 1e-12) return '0'; return String(Number(x.toPrecision(sig))).replace('-', '−'); }
+function fdb(x) { const r = Math.round(x * 10) / 10; return (Object.is(r, -0) ? 0 : r).toFixed(1).replace(/\.0$/, '').replace('-', '−'); }
+function sgn(x, unit = '') { const r = Math.round(x); return (r > 0 ? '+' : r < 0 ? '−' : '') + Math.abs(r) + unit; }
+const L10 = Math.log10, clamp01 = v => Math.max(0, Math.min(1, v));
+const el = id => document.getElementById(id);
+function spow(n) { return n === 1 ? S : `${S}<sup>${n}</sup>`; }
+
+// ---------------------------------------------------------------- model
+function build(spec) {
+  const nz = spec.zeros.filter(v => v === 0).length, np = spec.poles.filter(v => v === 0).length;
+  const zs = spec.zeros.filter(v => v > 0).sort((a, b) => a - b), ps = spec.poles.filter(v => v > 0).sort((a, b) => a - b);
+  const so = spec.so2.slice().sort((a, b) => a.wn - b.wn);
+  const prod = a => a.reduce((x, y) => x * y, 1);
+  const scale = prod(zs) / (prod(ps) * prod(so.map(o => o.wn * o.wn)));
+  const K0 = spec.K0 !== undefined ? spec.K0 : spec.K * scale;
+  const K = spec.K0 !== undefined ? spec.K0 / scale : spec.K;
+  const n = nz - np;
+
+  // given form
+  let num = [], den = [];
+  if (nz) num.push(spow(nz));
+  zs.forEach(z => num.push(`(${S} + ${fmt(z)})`));
+  if (np) den.push(spow(np));
+  ps.forEach(p => den.push(`(${S} + ${fmt(p)})`));
+  so.forEach(o => den.push(`(${S}<sup>2</sup> + ${fmt(2 * o.zeta * o.wn)}${S} + ${fmt(o.wn * o.wn)})`));
+  const strip = a => a.length === 1 ? a[0].replace(/^\((.*)\)$/, '$1') : a.join('');
+  let given;
+  if (spec.given) given = spec.given;
+  else {
+    const kn = (Math.abs(K - 1) > 1e-9 || !num.length) ? fmt(K) : '';
+    given = den.length ? fr(kn + (num.length ? (kn && num.length === 1 && num[0][0] !== '(' ? ' ' : '') + (kn ? num.join('') : strip(num)) : ''), strip(den)) : kn + ' ' + num.join('');
+  }
+  // Bode form
+  const nf = z => Math.abs(z - 1) < 1e-9 ? `(${S} + 1)` : `(${S}/${fmt(z)} + 1)`;
+  const sf = o => `((${S}/${fmt(o.wn)})<sup>2</sup> + 2(${fmt(o.zeta)})(${S}/${fmt(o.wn)}) + 1)`;
+  let bn = [], bd = [];
+  if (nz) bn.push(spow(nz)); zs.forEach(z => bn.push(nf(z)));
+  if (np) bd.push(spow(np)); ps.forEach(p => bd.push(nf(p))); so.forEach(o => bd.push(sf(o)));
+  const bform = `${fmt(K0)} ·&nbsp;` + (bd.length ? fr(bn.length ? strip(bn) : '1', strip(bd)) : strip(bn));
+  let bnote;
+  if (spec.formNote) bnote = spec.formNote;
+  else {
+    const parts = [fmt(K)].concat(zs.map(z => fmt(z)));
+    const dparts = ps.map(p => fmt(p)).concat(so.map(o => fmt(o.wn * o.wn)));
+    const calc = (zs.length + dparts.length) ? `${dparts.length ? '(' + parts.join(' · ') + ') / (' + dparts.join(' · ') + ')' : parts.join(' · ')} = ` : '';
+    bnote = `K<sub>0</sub> = ${calc}${fmt(K0)}, which is 20 log ${fmt(K0)} = ${fdb(20 * L10(K0))} dB.`;
+  }
+
+  // blocks: gain, s^n, then by break frequency
+  const blocks = [];
+  blocks.push({ kind: 'gain', html: fmt(K0), brk: null, mslope: 0, lo: null, hi: null, pslope: 0, ptotal: 0 });
+  if (n !== 0) blocks.push({ kind: 'spow', n, html: n > 0 ? spow(n) : fr('1', spow(-n)), brk: null, mslope: 20 * n, pslope: 0, ptotal: 90 * n });
+  const fo = [];
+  zs.forEach(a => fo.push({ kind: 'zero', a, html: nf(a), brk: a, mslope: 20, pslope: 45, ptotal: 90 }));
+  ps.forEach(a => fo.push({ kind: 'pole', a, html: fr('1', nf(a).replace(/^\((.*)\)$/, '$1')), brk: a, mslope: -20, pslope: -45, ptotal: -90 }));
+  so.forEach(o => fo.push({ kind: 'so2', a: o.wn, zeta: o.zeta, html: fr('1', sf(o).replace(/^\((.*)\)$/, '$1')), short: '2nd-order pole', brk: o.wn, mslope: -40, pslope: -90, ptotal: -180 }));
+  fo.sort((x, y) => x.brk - y.brk).forEach(b => blocks.push(b));
+  blocks.forEach((b, i) => { b.color = `var(--s${(i % 7) + 1})`; });
+
+  const magOf = (b, lw) => b.kind === 'gain' ? 20 * L10(K0) : b.kind === 'spow' ? 20 * b.n * lw : b.mslope * Math.max(0, lw - L10(b.a));
+  const phOf = (b, lw) => b.kind === 'gain' ? 0 : b.kind === 'spow' ? 90 * b.n : b.ptotal * clamp01((lw - L10(b.a) + 1) / 2);
+  const mag = lw => blocks.reduce((s, b) => s + magOf(b, lw), 0);
+  const ph = lw => blocks.reduce((s, b) => s + phOf(b, lw), 0);
+  const exact = lw => {
+    const w = Math.pow(10, lw); let m = K0 * Math.pow(w, n), p = 90 * n;
+    zs.forEach(a => { m *= Math.hypot(1, w / a); p += Math.atan(w / a) * 180 / Math.PI; });
+    ps.forEach(a => { m /= Math.hypot(1, w / a); p -= Math.atan(w / a) * 180 / Math.PI; });
+    so.forEach(o => { const u = w / o.wn, re = 1 - u * u, im = 2 * o.zeta * u; m /= Math.hypot(re, im); p -= Math.atan2(im, re) * 180 / Math.PI; });
+    return { db: 20 * L10(m), ph: p };
+  };
+
+  const brks = [...new Set(fo.map(b => b.brk))].sort((a, b) => a - b);
+  let xlo, xhi;
+  if (brks.length) { xlo = Math.floor(L10(brks[0]) - 1.2); xhi = Math.ceil(L10(brks[brks.length - 1]) + 1.2); if (xhi - xlo < 4) xhi = xlo + 4; }
+  else { xlo = -2; xhi = 2; }
+  const lstart = brks.length ? Math.floor(L10(brks[0]) - 1 + 1e-9) : 0;   // decade line at least one decade below the first break
+
+  // y ranges
+  const xs = []; for (let i = 0; i <= 400; i++) xs.push(xlo + (xhi - xlo) * i / 400);
+  let mv = [0, 20 * L10(K0)], pv = [0];
+  xs.forEach(x => { const e = exact(x); mv.push(mag(x), e.db); pv.push(ph(x), e.ph); });
+  blocks.forEach(b => pv.push(b.ptotal));
+  const rng = (v, base, pad) => { let step = base, lo, hi; for (;;) { lo = step * Math.floor((Math.min(...v) - pad) / step); hi = step * Math.ceil((Math.max(...v) + pad) / step); if ((hi - lo) / step <= 8) break; step *= 2; } if (hi === lo) { hi += step; lo -= step; } const m = 0.06 * (hi - lo); return { lo: lo - m, hi: hi + m, tlo: lo, thi: hi, step }; };
+  const my = rng(mv, 20, -1e-6), py = rng(pv, 45, -1e-6);
+
+  // phase corners
+  const cs = [...new Set(fo.flatMap(b => [b.brk / 10, b.brk * 10]).map(v => Number(v.toPrecision(10))))].sort((a, b) => a - b);
+  const corners = cs.map(w => ({ w, ph: ph(L10(w)), slope: fo.reduce((s, b) => s + (w >= b.brk / 10 * (1 - 1e-9) && w < b.brk * 10 * (1 - 1e-9) ? b.pslope : 0), 0) }));
+
+  return { spec, K0, n, given, bform, bnote, blocks, fo, brks, xlo, xhi, lstart, xs, my, py, magOf, phOf, mag, ph, exact, corners };
+}
+
+// ---------------------------------------------------------------- steps
+function makeSteps(M) {
+  const st = [], B = M.blocks;
+  const base = { form: false, table: false, mag: 0, fm: -1, start: false, seg: 0, phn: 0, fp: -1, pcomp: false, exact: false, fresh: '' };
+  let cur = { ...base };
+  const push = (phase, title, text, ch) => { cur = { ...cur, fm: -1, fp: -1, fresh: '', ...ch }; st.push({ phase, title, text, ...cur }); };
+  const m = h => `<span class="m">${h}</span>`;
+
+  push('Set up', 'Start with the transfer function', (M.spec.lesson ? M.spec.lesson + ' ' : '') + 'The paper is blank: magnitude in dB on top, phase in degrees below, on a shared log frequency axis where each decade (×10) takes the same width. Multiplying factors of G(s) adds their dB magnitudes and adds their phases, so we can sketch one factor at a time and sum.', {});
+  push('Set up', 'Convert to Bode form', 'Factor each pole and zero so its constant term is 1. Every normalized factor then starts at 0 dB and 0°, and the leftover constants collect into a single gain K<sub>0</sub>.', { form: true });
+  push('Set up', 'List the building blocks', `Each factor is a building block with a known shape. List them in order of break frequency${M.brks.length ? ' (' + M.brks.map(b => fmt(b)).join(', ') + ' rad/s)' : ' (this one has no breaks)'} and mark the breaks on the frequency axis.`, { form: true, table: true });
+
+  B.forEach((b, i) => {
+    let t, txt;
+    if (b.kind === 'gain') { t = `Magnitude of the gain K<sub>0</sub> = ${fmt(M.K0)}`; txt = `A gain is flat at 20 log ${fmt(M.K0)} = ${fdb(20 * L10(M.K0))} dB at every frequency. It sets the level of the plot and leaves the shape alone.`; }
+    else if (b.kind === 'spow') { t = `Magnitude of ${b.n > 0 ? 's' : '1/s'}${Math.abs(b.n) > 1 ? ' to the power ' + Math.abs(b.n) : ''}`; txt = `A straight line with slope ${sgn(20 * b.n)} dB/decade at all frequencies. It has no break, and it crosses 0 dB at ω = 1 rad/s.`; }
+    else if (b.kind === 'so2') { t = `Magnitude of the second-order pole, ω<sub>n</sub> = ${fmt(b.a)}`; txt = `Flat at 0 dB up to the break at ω<sub>n</sub> = ${fmt(b.a)} rad/s, then −40 dB/decade, because two poles break together. The damping ratio ζ = ${fmt(b.zeta)} does not appear in the straight-line sketch.`; }
+    else { t = `Magnitude of the ${b.kind} at ω = ${fmt(b.a)}`; txt = `Flat at 0 dB up to the break at ω = ${fmt(b.a)} rad/s, then ${sgn(b.mslope)} dB/decade.`; }
+    push('Magnitude', t, txt, { mag: i + 1, fm: i, fresh: 'm' + i });
+  });
+
+  const w0 = Math.pow(10, M.lstart), m0 = M.mag(M.lstart);
+  const lowSlope = 20 * M.n;
+  push('Magnitude', 'Sum: find a starting point',
+    M.n === 0
+      ? `Pick a frequency below every break${M.brks.length ? '' : ' (here any frequency works)'}. There is no s or 1/s factor, so only K<sub>0</sub> acts there and the sum is ${fdb(m0)} dB. Mark that point at ω = ${fmt(w0)} rad/s.`
+      : `Pick a frequency below every break: ω = ${fmt(w0)} rad/s. Only K<sub>0</sub> and ${M.n > 0 ? 's' : '1/s'} act there, so the sum is 20 log(${fmt(M.K0)} ${M.n > 0 ? '·' : '/'} ${fmt(Math.pow(w0, Math.abs(M.n)))}) = ${fdb(m0)} dB. Mark that point.`,
+    { start: true, fresh: 'start' });
+  push('Magnitude', `Sum: low-frequency line at ${sgn(lowSlope)} dB/decade`,
+    M.brks.length
+      ? `Below the first break the slope is ${lowSlope === 0 ? '0, a flat line' : sgn(lowSlope) + ' dB/decade from the ' + (M.n > 0 ? 's' : '1/s') + ' factor'}. Draw through the starting point out to the first break at ω = ${fmt(M.brks[0])} rad/s.`
+      : `There are no breaks, so this line at ${sgn(lowSlope)} dB/decade through the starting point is the whole magnitude plot.`,
+    { seg: 1, fresh: 'seg0' });
+  let run = lowSlope;
+  M.brks.forEach((bk, j) => {
+    const here = M.fo.filter(b => b.brk === bk), d = here.reduce((s, b) => s + b.mslope, 0), prev = run; run += d;
+    const who = here.map(b => b.kind === 'so2' ? 'second-order pole' : b.kind).join(' and ');
+    push('Magnitude', `Sum: at ω = ${fmt(bk)} the slope becomes ${sgn(run)} dB/decade`,
+      `The ${who} at ω = ${fmt(bk)} rad/s adds ${sgn(d)} dB/decade. Running slope: ${sgn(prev) === '0' ? '0' : sgn(prev)} ${d < 0 ? '−' : '+'} ${Math.abs(d)} = ${sgn(run)} dB/decade. The sketch passes through ${fdb(M.mag(L10(bk)))} dB at the break${j === M.brks.length - 1 ? ', and this slope holds for all higher frequencies' : ''}.`,
+      { seg: j + 2, fresh: 'seg' + (j + 1) });
+  });
+
+  const PB = B.map((b, i) => i).filter(i => B[i].kind !== 'gain');
+  PB.forEach((i, k) => {
+    const b = B[i]; let t, txt;
+    if (b.kind === 'spow') { t = `Phase of ${b.n > 0 ? 's' : '1/s'}${Math.abs(b.n) > 1 ? ' to the power ' + Math.abs(b.n) : ''}`; txt = `A constant ${sgn(90 * b.n)}° at all frequencies. The gain K<sub>0</sub> is positive, so it adds 0°.`; }
+    else { t = b.kind === 'so2' ? `Phase of the second-order pole, ω<sub>n</sub> = ${fmt(b.a)}` : `Phase of the ${b.kind} at ω = ${fmt(b.a)}`;
+      txt = `0° up to one decade below the break (ω = ${fmt(b.a / 10)}), then a ramp of ${sgn(b.pslope)}°/decade through ${sgn(b.ptotal / 2)}° at the break, leveling off at ${sgn(b.ptotal)}° one decade above (ω = ${fmt(b.a * 10)}).` + (k === 0 ? ' The gain K<sub>0</sub> is positive, so it adds 0°.' : ''); }
+    push('Phase', t, txt, { phn: k + 1, fp: i, fresh: 'p' + i });
+  });
+  const pl = M.ph(M.xlo), phh = M.ph(M.xhi);
+  push('Phase', 'Sum the phase contributions',
+    M.corners.length
+      ? `Start at ${sgn(pl)}° at low frequency. Each ramp switches on one decade below its break and off one decade above, so the slope of the sum changes at those corners. Work left to right through the corner table, then connect the dots. The sum ends at ${sgn(phh)}°.`
+      : `Nothing ramps, so the phase is a constant ${sgn(pl)}°.`,
+    { pcomp: true, fresh: 'pcomp' });
+
+  // check
+  let worst = { d: 0, x: 0 }, worstP = { d: 0, x: 0 };
+  M.xs.forEach(x => { const e = M.exact(x), d = e.db - M.mag(x), dp = e.ph - M.ph(x); if (Math.abs(d) > Math.abs(worst.d)) worst = { d, x }; if (Math.abs(dp) > Math.abs(worstP.d)) worstP = { d: dp, x }; });
+  let chk = M.fo.length
+    ? `The straight lines capture the shape. The largest magnitude gap is ${fdb(Math.abs(worst.d))} dB (exact is ${worst.d > 0 ? 'above' : 'below'} the sketch) near ω = ${fmt(Math.pow(10, worst.x), 2)} rad/s, and the largest phase gap is ${fmt(Math.abs(worstP.d), 2)}°. An isolated first-order break is off by 3 dB at the break, and the exact curve rounds the corner.`
+    : 'With no breaks the sketch is exact: the two curves lie on top of each other.';
+  const res = M.fo.find(b => b.kind === 'so2' && b.zeta < 0.5);
+  if (res) chk += ` With ζ = ${fmt(res.zeta)} the exact response has a resonance peak near ω<sub>n</sub> = ${fmt(res.a)} that the sketch misses, and the phase drops much faster than the −90°/decade ramp. For lightly damped systems, sketch for the shape and use MATLAB for the peak.`;
+  push('Check', 'Check against the exact response', chk + ' In MATLAB, <code>sketchbode(G)</code> draws the same comparison.', { exact: true, fresh: 'exact' });
+  return st;
+}
+
+// ---------------------------------------------------------------- plot
+const P = { W: 780, ml: 58, mr: 18, mt: 14, mh: 250, pt: 310, phh: 200 };
+P.pw = P.W - P.ml - P.mr;
+let M, steps, si = 0, demo = DEMOS[0], lastDrawn = -1;
+const X = lw => P.ml + (lw - M.xlo) / (M.xhi - M.xlo) * P.pw;
+const YM = v => P.mt + (M.my.hi - v) / (M.my.hi - M.my.lo) * P.mh;
+const YP = v => P.pt + (M.py.hi - v) / (M.py.hi - M.py.lo) * P.phh;
+const path = (pts, Y) => pts.map((p, i) => (i ? 'L' : 'M') + X(p[0]).toFixed(1) + ' ' + Y(p[1]).toFixed(1)).join('');
+function nodes(extra) { return [...new Set([M.xlo, M.xhi, ...extra.filter(v => v > M.xlo && v < M.xhi)])].sort((a, b) => a - b); }
+
+function drawPlot(s, animate) {
+  const o = [], B = M.blocks;
+  const an = k => animate && s.fresh === k;
+  o.push(`<defs><clipPath id="cm"><rect x="${P.ml}" y="${P.mt}" width="${P.pw}" height="${P.mh}"/></clipPath><clipPath id="cp"><rect x="${P.ml}" y="${P.pt}" width="${P.pw}" height="${P.phh}"/></clipPath></defs>`);
+  // grid
+  [[P.mt, P.mh], [P.pt, P.phh]].forEach(([t, h]) => {
+    for (let d = M.xlo; d < M.xhi; d++) for (let k = 2; k <= 9; k++) { const x = X(d + L10(k)); o.push(`<line class="gmin" x1="${x}" x2="${x}" y1="${t}" y2="${t + h}"/>`); }
+    for (let d = M.xlo; d <= M.xhi; d++) { const x = X(d); o.push(`<line class="gmaj" x1="${x}" x2="${x}" y1="${t}" y2="${t + h}"/>`); }
+  });
+  for (let v = M.my.tlo; v <= M.my.thi + 1e-9; v += M.my.step) { const y = YM(v); o.push(`<line class="gmaj" x1="${P.ml}" x2="${P.ml + P.pw}" y1="${y}" y2="${y}"/><text x="${P.ml - 8}" y="${y + 4}" text-anchor="end">${fdb(v)}</text>`); }
+  for (let v = M.py.tlo; v <= M.py.thi + 1e-9; v += M.py.step) { const y = YP(v); o.push(`<line class="gmaj" x1="${P.ml}" x2="${P.ml + P.pw}" y1="${y}" y2="${y}"/><text x="${P.ml - 8}" y="${y + 4}" text-anchor="end">${fdb(v)}°</text>`); }
+  for (let d = M.xlo; d <= M.xhi; d++) o.push(`<text x="${X(d)}" y="${P.pt + P.phh + 17}" text-anchor="middle">${fmt(Math.pow(10, d))}</text>`);
+  o.push(`<rect class="frame" x="${P.ml}" y="${P.mt}" width="${P.pw}" height="${P.mh}"/><rect class="frame" x="${P.ml}" y="${P.pt}" width="${P.pw}" height="${P.phh}"/>`);
+  o.push(`<text class="axt" transform="translate(14 ${P.mt + P.mh / 2}) rotate(-90)" text-anchor="middle">Magnitude (dB)</text>`);
+  o.push(`<text class="axt" transform="translate(14 ${P.pt + P.phh / 2}) rotate(-90)" text-anchor="middle">Phase (degrees)</text>`);
+  o.push(`<text class="axt" x="${P.ml + P.pw / 2}" y="${P.pt + P.phh + 40}" text-anchor="middle">Frequency ω (rad/s), log scale</text>`);
+  // break guides
+  if (s.table) M.brks.forEach(b => { const x = X(L10(b)); o.push(`<line class="brk" x1="${x}" x2="${x}" y1="${P.mt}" y2="${P.pt + P.phh}"/><rect x="${x - 16}" y="${P.mt + P.mh + 12}" width="32" height="18" fill="var(--panel)"/><text class="lab" x="${x}" y="${P.mt + P.mh + 25}" text-anchor="middle">${fmt(b)}</text>`); });
+  if (s.table && M.brks.length) o.push(`<text x="${P.ml}" y="${P.mt + P.mh + 25}" text-anchor="start" class="axt">breaks:</text>`);
+  // individual magnitude blocks
+  const summing = s.start || s.seg > 0;
+  B.forEach((b, i) => {
+    if (i >= s.mag) return;
+    const pts = nodes(b.brk ? [L10(b.brk)] : []).map(x => [x, M.magOf(b, x)]);
+    const cls = 'blk' + (s.fm === i ? ' focus' : (summing || s.fm !== -1 ? ' dim' : '')) + (an('m' + i) ? ' draw' : '');
+    o.push(`<path class="${cls}" pathLength="1" clip-path="url(#cm)" stroke="${b.color}" d="${path(pts, YM)}"/>`);
+  });
+  // composite magnitude
+  const N = nodes(M.brks.map(L10));
+  for (let k = 0; k < Math.min(s.seg, N.length - 1); k++) {
+    const a = N[k], b = N[k + 1], pa = [a, M.mag(a)], pb = [b, M.mag(b)];
+    o.push(`<path class="comp${an('seg' + k) ? ' draw' : ''}" pathLength="1" clip-path="url(#cm)" d="${path([pa, pb], YM)}"/>`);
+    const slope = Math.round((pb[1] - pa[1]) / (b - a)), wpx = X(b) - X(a);
+    if (wpx > 26) {
+      const cx = (X(a) + X(b)) / 2, cy = (YM(pa[1]) + YM(pb[1])) / 2, up = cy - 12 > P.mt + 12;
+      o.push(`<text class="lab${an('seg' + k) ? ' fade' : ''}" x="${cx + (slope < 0 ? 6 : slope > 0 ? -6 : 0)}" y="${up ? cy - 9 : cy + 18}" text-anchor="${slope < 0 ? 'start' : slope > 0 ? 'end' : 'middle'}">${sgn(slope)}${wpx > 90 ? ' dB/dec' : ''}</text>`);
+    }
+  }
+  if (s.start) o.push(`<circle class="dot${an('start') ? ' fade' : ''}" cx="${X(M.lstart)}" cy="${YM(M.mag(M.lstart))}" r="5"/>` + (s.seg < 2 ? `<text class="lab" x="${X(M.lstart) + 9}" y="${YM(M.mag(M.lstart)) + (M.n < 0 ? -9 : 18)}">${fdb(M.mag(M.lstart))} dB</text>` : ''));
+  // individual phase blocks
+  const PB = B.map((b, i) => i).filter(i => B[i].kind !== 'gain');
+  PB.forEach((i, k) => {
+    if (k >= s.phn) return; const b = B[i];
+    const pts = nodes(b.brk ? [L10(b.brk) - 1, L10(b.brk) + 1] : []).map(x => [x, M.phOf(b, x)]);
+    const cls = 'blk' + (s.fp === i ? ' focus' : (s.pcomp || s.fp !== -1 ? ' dim' : '')) + (an('p' + i) ? ' draw' : '');
+    o.push(`<path class="${cls}" pathLength="1" clip-path="url(#cp)" stroke="${b.color}" d="${path(pts, YP)}"/>`);
+  });
+  if (s.pcomp) {
+    const pts = nodes(M.corners.map(c => L10(c.w))).map(x => [x, M.ph(x)]);
+    o.push(`<path class="comp${an('pcomp') ? ' draw' : ''}" pathLength="1" clip-path="url(#cp)" d="${path(pts, YP)}"/>`);
+    M.corners.forEach(c => { const x = L10(c.w); if (x > M.xlo && x < M.xhi) o.push(`<circle class="dot" cx="${X(x)}" cy="${YP(c.ph)}" r="4"/>`); });
+  }
+  if (s.exact) {
+    const e = M.xs.map(x => [x, M.exact(x)]);
+    o.push(`<path class="exact${an('exact') ? ' fade' : ''}" clip-path="url(#cm)" d="${path(e.map(v => [v[0], v[1].db]), YM)}"/>`);
+    o.push(`<path class="exact${an('exact') ? ' fade' : ''}" clip-path="url(#cp)" d="${path(e.map(v => [v[0], v[1].ph]), YP)}"/>`);
+  }
+  o.push(`<line class="cross" id="cross" y1="${P.mt}" y2="${P.pt + P.phh}" x1="0" x2="0" visibility="hidden"/>`);
+  o.push(`<rect id="hit" x="${P.ml}" y="${P.mt}" width="${P.pw}" height="${P.pt + P.phh - P.mt}" fill="transparent"/>`);
+  el('plot').innerHTML = o.join('');
+  const hit = el('hit'), cross = el('cross');
+  const move = ev => {
+    const r = el('plot').getBoundingClientRect(), px = (ev.clientX - r.left) / r.width * P.W;
+    const lw = Math.max(M.xlo, Math.min(M.xhi, M.xlo + (px - P.ml) / P.pw * (M.xhi - M.xlo)));
+    cross.setAttribute('x1', X(lw)); cross.setAttribute('x2', X(lw)); cross.setAttribute('visibility', 'visible');
+    const cur = steps[si], full = cur.seg >= N.length - 1;
+    let t = `ω = ${fmt(Math.pow(10, lw))} rad/s`;
+    if (full) t += ` · sketch ${fdb(M.mag(lw))} dB` + (cur.pcomp ? `, ${fdb(M.ph(lw))}°` : '');
+    if (cur.exact) { const e = M.exact(lw); t += ` · exact ${fdb(e.db)} dB, ${fdb(e.ph)}°`; }
+    el('readout').textContent = t;
+  };
+  hit.addEventListener('pointermove', move); hit.addEventListener('pointerdown', move);
+  hit.addEventListener('pointerleave', () => { cross.setAttribute('visibility', 'hidden'); });
+}
+
+// ---------------------------------------------------------------- page
+function drawSheet(s) {
+  el('wsCustom').hidden = !demo.custom;
+  el('given').innerHTML = `<span><i>G</i>(${S}) =</span> ${M.given}`;
+  el('wsForm').hidden = !s.form; el('bform').innerHTML = `<span><i>G</i>(${S}) =</span> ${M.bform}`; el('bnote').innerHTML = M.bnote;
+  el('wsBlocks').hidden = !s.table;
+  const PB = M.blocks.map((b, i) => i).filter(i => M.blocks[i].kind !== 'gain');
+  el('btable').innerHTML = '<thead><tr><th>Block</th><th class="num">Break (rad/s)</th><th class="num">Magnitude (dB)</th><th class="num">Phase</th></tr></thead><tbody>' + M.blocks.map((b, i) => {
+    const drawn = i < s.mag, foc = s.fm === i || s.fp === i;
+    const mg = b.kind === 'gain' ? fdb(20 * L10(M.K0)) + ' flat' : sgn(b.mslope) + '/dec';
+    const pz = b.kind === 'gain' ? '0°' : b.kind === 'spow' ? sgn(b.ptotal) + '°' : `0 → ${sgn(b.ptotal)}°`;
+    return `<tr class="${foc ? 'focus' : ''}${drawn ? '' : ' pending'}"><td class="blk-cell"><span class="sw" style="background:${b.color}"></span><span class="mi">${b.short || b.html}</span></td><td class="num">${b.brk ? fmt(b.brk) : 'none'}</td><td class="num">${mg}</td><td class="num">${pz}</td></tr>`;
+  }).join('') + '</tbody>';
+  el('wsCorners').hidden = !(s.pcomp && M.corners.length);
+  el('ctable').innerHTML = '<thead><tr><th class="num">ω (rad/s)</th><th class="num">Phase there</th><th class="num">Slope after (°/dec)</th></tr></thead><tbody>' +
+    `<tr><td class="num">low</td><td class="num">${sgn(M.ph(M.xlo - 5))}°</td><td class="num">0</td></tr>` +
+    M.corners.map(c => `<tr><td class="num">${fmt(c.w)}</td><td class="num">${fdb(c.ph)}°</td><td class="num">${sgn(c.slope)}</td></tr>`).join('') + '</tbody>';
+}
+function render() {
+  const s = steps[si];
+  el('phase').textContent = s.phase; el('count').textContent = `Step ${si + 1} of ${steps.length}`;
+  el('stitle').innerHTML = s.title; el('stext').innerHTML = s.text;
+  el('prev').disabled = si === 0; el('next').disabled = si === steps.length - 1;
+  el('ticks').innerHTML = steps.map((t, i) => `<button type="button" data-i="${i}" title="${i + 1}. ${t.title.replace(/<[^>]+>/g, '')}" aria-label="Step ${i + 1}" class="${i === si ? 'cur' : i < si ? 'done' : ''}${i && steps[i - 1].phase !== t.phase ? ' gap' : ''}"></button>`).join('');
+  drawSheet(s); drawPlot(s, si > lastDrawn); lastDrawn = si;
+}
+function go(i) { si = Math.max(0, Math.min(steps.length - 1, i)); render(); }
+function load(d, spec) {
+  demo = d; M = build(spec || d); steps = makeSteps(M); si = 0; lastDrawn = -1;
+  [...el('tabs').children].forEach(b => b.setAttribute('aria-selected', b.dataset.id === d.id));
+  el('readout').textContent = 'Move over the plot to read values.';
+  render();
+}
+el('tabs').innerHTML = DEMOS.map(d => `<button type="button" role="tab" data-id="${d.id}">${d.name}<small>${d.sub}</small></button>`).join('');
+el('tabs').addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (location.hash.slice(1) === b.dataset.id) load(DEMOS.find(d => d.id === b.dataset.id)); else location.hash = b.dataset.id; });
+el('ticks').addEventListener('click', ev => { const b = ev.target.closest('button'); if (b) go(+b.dataset.i); });
+el('prev').addEventListener('click', () => go(si - 1));
+el('next').addEventListener('click', () => go(si + 1));
+document.addEventListener('keydown', ev => { if (ev.target.tagName === 'INPUT') return; if (ev.key === 'ArrowRight') { go(si + 1); ev.preventDefault(); } if (ev.key === 'ArrowLeft') { go(si - 1); ev.preventDefault(); } });
+function customSpec() {
+  const nums = v => v.split(/[\s,]+/).filter(Boolean).map(Number);
+  const K = Number(el('cK').value), zeros = nums(el('cZ').value), poles = nums(el('cP').value);
+  const so2 = el('cS').value.split(';').map(t => nums(t)).filter(a => a.length).map(a => ({ wn: a[0], zeta: a[1] }));
+  if (!(K > 0)) return 'K must be a positive number.';
+  if ([...zeros, ...poles].some(v => !(v >= 0))) return 'Poles and zeros must be numbers ≥ 0 (left half-plane or at the origin).';
+  if (so2.some(o => !(o.wn > 0) || !(o.zeta > 0) || o.zeta > 1)) return 'Each second-order entry needs ωn > 0 and 0 < ζ ≤ 1, for example "10 0.2".';
+  if (zeros.length + poles.length + so2.length > 6) return 'Use at most six factors so the colors stay distinct.';
+  return { K, zeros, poles, so2 };
+}
+el('customForm').addEventListener('submit', ev => {
+  ev.preventDefault(); const r = customSpec(), e = el('cErr');
+  if (typeof r === 'string') { e.textContent = r; e.hidden = false; return; }
+  e.hidden = true; load(DEMOS.find(d => d.custom), r);
+});
+function route() { load(DEMOS.find(d => d.id === location.hash.slice(1)) || DEMOS[0]); }
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
