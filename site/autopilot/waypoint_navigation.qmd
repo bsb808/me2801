@@ -1,203 +1,157 @@
 ---
 title: "Waypoint Navigation in ArduRover (Boats)"
 subtitle: "Theory of operation — how a list of waypoints becomes throttle and steering commands"
+toc-location: body
+toc-title: "Contents"
+toc-depth: 2
 ---
 
 [← Back to Autopilot](index.qmd)
 
-::: {.callout-note appearance="simple"}
-Conceptual overview of waypoint navigation as implemented in ArduRover, framed for students who already understand the [stabilization layer](stabilization.qmd). Detailed analysis of guidance and navigation is outside the scope of this introductory class; this page gives a sufficient mental model and points outward for those who want depth.
-:::
+This page is a short introduction to how ArduRover executes a waypoint mission. A mission is an ordered list of position (lat, lon) targets uploaded to the autopilot. In **AUTO** mode the autopilot walks the list, treating each entry as the active target until the boat arrives, then advancing to the next. 
 
-## Why we need this page
+## ArduRover GNC architecture
 
-The stabilization layer documented in the [Stabilization Layer reference](stabilization.qmd) knows nothing about waypoints. Each loop chases one setpoint — a speed (m/s) for the throttle channel, a yaw rate (rad/s) for the steering channel — and that is all.
+The autopilot is organized as a stack of layers. Each layer takes a slow, abstract command from the layer above and turns it into a faster, more concrete command for the layer below.
 
-To execute a waypoint mission, something must turn a list of (lat, lon) targets into a continuous sequence of "right now, the boat should be moving at 1.4 m/s and turning at 0.3 rad/s." That something is the guidance and navigation (G&N) stack. This page explains what it does, framed as a feedforward + PID cascade at the layer above stabilization.
+<!-- Internal: diagram source is images/gn_cascade.drawio.
+     After editing, re-export the SVG with:
+       drawio --export --format svg --output images/gn_cascade.svg images/gn_cascade.drawio -->
 
-## A waypoint mission, in one paragraph
+![ArduRover guidance, navigation, and control architecture for a waypoint mission.](images/gn_cascade.svg){fig-alt="Block diagram: waypoints enter trajectory generation, which produces a position reference into an error junction and position control, plus a velocity reference summed with the position control output to form the speed and yaw-rate setpoints for the stabilization layer. The stabilization layer drives the USV throttle and rudder; GPS and IMU measurements pass through the EKF to give the measured position fed back to the error junction."}
 
-A mission is an ordered list of (lat, lon, alt) targets uploaded to the autopilot. In AUTO mode the autopilot walks the list, treating each entry as the active target until the boat arrives, then advancing to the next. For a USV the altitude is ignored; only the (lat, lon) pair matters.
+From the top down:
 
-## The familiar pattern: feedforward + PID, recursively
+1. **Mission.** Holds the ordered list of waypoints, hands the guidance layer one leg at a time (the segment from the previous waypoint to the active one), and decides when a waypoint has been reached.
+2. **Guidance: trajectory generation.** Plans a smooth path along the leg. Its output is a moving target: the position and velocity the boat should have at each instant.
+3. **Guidance: position control.** Compares the moving target with the boat's estimated position and velocity. Its output is a speed setpoint and a yaw-rate setpoint.
+4. **Control: stabilization.** The speed and yaw-rate loops you tuned in Lab 2 track those setpoints. Their outputs are the throttle and rudder commands.
+5. **Navigation: state estimation.** Running alongside the whole stack, the EKF fuses GPS and IMU measurements into estimates of position, velocity, and heading. Every feedback loop above closes on these estimates, not on raw sensor data. State estimation is not covered further on this page.
 
-Each stabilization channel has the same internal structure:
+Each layer runs a feedback loop around the layers below it, so the loops are nested. An outer loop can only perform as well as the loops inside it.
 
-```
-setpoint ──► (+)───► PID ───► (+)───► actuator command ──► plant ──► measurement
-              ▲              ▲                              │
-              │              │                              │
-              │              └──── FF (= setpoint × K_dc⁻¹) │
-              │                                             │
-              └─────────────────── measurement ◄────────────┘
-```
 
-The feedforward branch makes an open-loop guess of the actuator command that should produce the desired output if the plant matched its nominal model. The PID branch closes the loop and corrects whatever the FF guess got wrong.
 
-ArduRover's G&N stack applies the same pattern one level up. Its feedforward is a kinematically feasible reference trajectory (computed in advance from the waypoints). Its PID closes the loop on position error. The output of that outer loop becomes the setpoint for the inner loop.
 
-```
-waypoints ──► trajectory gen ──► (pos_ref, vel_ref) ──► (+)──► PID ──► speed_setpoint    ┐
-   (open loop, kinematic)                ▲                       └──► yaw_rate_setpoint──┘──►  STABILIZATION
-                                         │                                                    (inner loop)
-                                  pos_measured ◄── EKF ◄── GPS + IMU
-```
 
-Two layers of "FF + PID," nested. The outer FF is the velocity reference from the S-curve generator. The outer PID is `AC_PosControl`. The inner FF + PID is the stabilization layer.
 
-## The cascade in three layers
+## Trajectory generation: the S-curve
 
-| Layer | What it does | Inputs | Outputs |
-|---|---|---|---|
-| Trajectory generation (S-curve, in `AC_WPNav`) | Plans a smooth path between waypoints that respects vehicle acceleration / jerk / speed limits. Open-loop — no feedback. | Waypoint list; `WP_SPEED`, `WP_RADIUS`, `ATC_ACCEL_MAX`, `ATC_DECEL_MAX`, `ATC_TURN_MAX_G`, jerk limits | Time series of (target position, target velocity, target acceleration) along the path |
-| Position control (`AC_PosControl`) | Closes the outer loop on position error. Same PID + FF structure as the stabilization layer, just on a slower, geometric quantity. | Target pos/vel from trajectory gen; measured position from EKF | Speed setpoint (throttle channel) and yaw-rate setpoint (steering channel) |
-| Stabilization | Closes the inner loop on speed and yaw-rate errors. Two independent PID + FF loops. | Setpoints from `AC_PosControl`; measured speed (`GPS_Spd`/EKF), measured yaw rate (gyro/EKF) | Throttle PWM (`RCOU_C3`), rudder PWM (`RCOU_C1`) |
+% CLAUDE: Define a trajectory
 
-: {tbl-colwidths="[18, 42, 22, 18]"}
+ArduRover plans each leg as a jerk-limited S-curve % CLAUDE: Can we use a synonym?
+ (ArduPilot calls this "S-curve navigation"). The boat accelerates to *cruise speed*, holds it, and decelerates, with the acceleration ramped smoothly up and down. Consecutive legs are blended through the corner so the boat does not have to stop at each waypoint.
 
-The handoff between layers 2 and 3 happens at the same channels logged in the stabilization labs:
+<!-- Internal: figure source is images/scurve_path.tex (TikZ). After editing, rebuild with:
+       ~/.claude/skills/line-drawing/build.sh images/scurve_path.tex -->
 
-- Position controller's speed output → `THR_DesSpeed` → speed PID input
-- Position controller's yaw-rate output → `STER_DesTurnRate` → yaw-rate PID input
+![S-curve planning on the tight end of the Lab 3 challenge course. (a) The planned path blends through each corner instead of following the legs to the waypoint. (b) The planned speed along that path: cruise at `WP_SPEED`, smooth ramps, slower through sharper corners, and a stop at the final waypoint. Waypoint positions are from the course; the corner blends are exaggerated and the speed profile is a sketch.](images/scurve_path.svg){fig-alt="Two line drawings. Panel a: plan view of waypoints 4 to 7 of the challenge course joined by dashed legs, with a thick planned path that rounds each corner inside the waypoint, a moving target on the leg from waypoint 4 to waypoint 5, and a 10 metre scale bar. Panel b: planned speed against time, level at WP_SPEED on the straights, dipping smoothly at waypoints 4, 5 and 6 with the deepest dip at waypoint 5, and falling to zero at waypoint 7."}
 
-In a Lab-2-style step test the pilot generated commands on those channels directly. In a waypoint mission the same channels carry a more complex, time-varying reference — generated by `AC_PosControl` chasing the S-curve.
+The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the boat should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations."
 
-## What happens each control tick
+The path is planned once per leg. Each control cycle the autopilot advances the moving target along it % CLAUDE: how is the pose from the ekf used to project the location on the trajectory?
 
-Within an AUTO mission, on each iteration of the loop:
+For more details, watch Leonard Hall's [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) talk (ArduPilot UnConference 2019, about 30 minutes).
 
-1. Active waypoint. Pick the next item in the mission list. This is the navigation-level setpoint.
-2. Geometry. Compute the vector from current (GPS / EKF) position to the active waypoint, yielding a desired bearing and a remaining distance.
-3. Cross-track error. Decompose the position error relative to the planned path (a line from the previous waypoint to the active one) into along-track and cross-track components. The cross-track component is what gets pushed against to keep the boat on the line.
-4. Desired speed. Capped above by `WP_SPEED` (the cruise setting); capped from below by what the kinematic limits (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`, `ATC_TURN_MAX_G`) allow at this point on the path. The boat slows down in tight corners on purpose.
-5. Desired yaw rate. Computed so the boat steers toward the bearing while respecting the turning g-cap; includes a proportional response on cross-track error.
-6. Setpoint handoff. Desired speed → `THR_DesSpeed` → speed PID. Desired yaw rate → `STER_DesTurnRate` → yaw-rate PID.
-7. Arrival check. The autopilot decides the active waypoint has been reached (see [When is a waypoint "reached"?](#when-is-a-waypoint-reached) below) and advances to the next waypoint. If this was the last waypoint, the mission is complete.
+## Position control: from trajectory error to stabilizationsetpoints
 
-## When is a waypoint "reached"?
+The position controller keeps the boat on the moving target. It works in three stages: 
 
-This is the surprising one, and worth getting right because it shapes how the autopilot behaves at speed.
+1. position error becomes a velocity target, 
+2. velocity error becomes a desired acceleration, and 
+3. the results are resolved along the boat's heading into the speed and yaw-rate setpoints.
 
-The autopilot considers a waypoint reached when *either* of the following becomes true:
+<!-- Internal: diagram source is images/position_control_arch.drawio.
+     After editing, re-export the SVG with:
+       drawio --export --format svg --output images/position_control_arch.svg images/position_control_arch.drawio -->
 
-1. The boat enters the waypoint's acceptance radius (`WP_RADIUS`).
-2. The boat crosses a "finish line" — a line through the waypoint, perpendicular to the path segment leading to it. Once the boat is on the far side of that line, the waypoint is considered reached even if the boat never came inside `WP_RADIUS`.
+![Position control architecture: a proportional position loop with velocity feedforward, a velocity PID, and resolution along the boat's heading.](images/position_control_arch.svg){fig-alt="Block diagram: planned position minus the EKF's estimated position passes through a proportional position gain, is summed with the planned velocity as feedforward to form the velocity target. The velocity target minus the estimated velocity passes through a velocity PID to give a desired acceleration. The velocity target and desired acceleration are resolved along the boat's heading into a speed setpoint and a yaw-rate setpoint. The EKF produces the position and velocity estimates from GPS and IMU measurements."}
 
-Condition 2 is the one that catches people out. The intuitive mental model is "I set `WP_RADIUS = 1 m`, so the boat will pass within 1 m of each waypoint." That is not what the autopilot promises. What it promises is "I will not loop back to retry a waypoint that I have already gone past." That promise is essential — without it, an overshooting boat would orbit waypoints forever — but it means that **at speed, the boat can advance through a mission without ever physically entering `WP_RADIUS` around any waypoint**.
+The first stage is the one that matters most: it turns position error into a velocity target.
 
-The threshold for "at speed" is geometry-dependent. On a course where consecutive waypoints are 30-50 m apart and the boat is moving above ~3 m/s, overshoots of several meters are routine, and the perpendicular check carries most of the mission advancement work. On a tight course at low speed, the radius check dominates.
+$$
+\mathbf{v}_{\text{target}} = \underbrace{\mathbf{v}_{\text{plan}}}_{\text{feedforward}} + \underbrace{K_{\text{pos}}\,(\mathbf{p}_{\text{plan}} - \mathbf{p}_{\text{est}})}_{\text{proportional feedback}}
+$$
 
-Two practical consequences:
+The gain $K_{\text{pos}}$ is the parameter `PSC_POS_P`, with units of 1/s. At the default of 0.2, a boat that is 1 m behind its target is asked to go 0.2 m/s faster than planned.
 
-- **On-water observation can disagree with strict radius scoring.** A team that sees their boat cleanly traverse all waypoints (per the autopilot's `MSG` log: `"Reached waypoint #N"` for N = 1 .. 7 in order) may find that a post-processing script which only checks `WP_RADIUS` entry reports a DNF. The autopilot's `MSG` events are the authoritative signal; radius-only scoring undercounts.
-- **`WP_RADIUS` is not a "how close did I pass" tolerance.** It is one of two arrival criteria, and on a fast course it is often *the one that doesn't fire*. To force the boat closer to each waypoint, you usually need to reduce speed (so overshoot drops) rather than just tighten `WP_RADIUS`.
+* **Why proportional control is enough.** Position is the integral of velocity, so the "plant" between the controller's output (velocity) and its measurement (position) is an integrator. Proportional feedback around an integrator gives a first-order response with time constant $1/K_{\text{pos}}$, which is 5 s here.
+* **Why the feedforward term is there.** The target moves, so the reference is a ramp, and proportional feedback alone would trail it by $v/K_{\text{pos}}$: 10 m at 2 m/s. Feeding the planned velocity forward removes that lag and leaves the feedback to correct for wind, current, and imperfect tracking.
 
-The behavior is documented (loosely) in the [ArduRover → Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html) page (look for `WP_OVERSHOOT` and the "finish line" discussion). [ArduPilot issue #23457](https://github.com/ArduPilot/ardupilot/issues/23457) — "AR_WPNav: Rover 4.3+ does not honor WP_RADIUS" — has the candid version of how the perpendicular check has effectively superseded the radius check since the 4.3 navigation rewrite. For an in-class example of the behavior, see the [AY26 Q3 leaderboard](../weeks/w10_lab_usv_waypoint/leaderboard_ay26q3.qmd), where team3's Day-1 results were initially misclassified as DNF for exactly this reason.
+A second PID (`PSC_VEL_P`, `PSC_VEL_I`, `PSC_VEL_D`) then acts on velocity error to produce a desired acceleration. Because a boat cannot move sideways, the results are resolved along the boat's heading: the forward part of the velocity target becomes the speed setpoint, and the sideways part of the acceleration becomes a yaw-rate setpoint that turns the boat back toward the path.
 
-## The S-curve, briefly
+A useful picture: the boat is towed by a spring and a damper attached to the moving target. The spring pulls in proportion to position error, and the damper in proportion to velocity error.
 
-ArduPilot's S-curve is not a Bézier curve. It is a jerk-limited 7-segment kinematic trajectory:
+<!-- Internal: figure source is images/position_control_spring.tex (TikZ). After editing, rebuild with:
+       ~/.claude/skills/line-drawing/build.sh images/position_control_spring.tex -->
 
-> "SCurves calculate paths between waypoints (including the corners) using specified speed, acceleration and jerk limits."
-> — `libraries/AP_Math/SCurve.h`
+![Spring-and-damper analogy for position control. The pull toward the moving target is resolved along the boat's heading: the x component sets the speed setpoint and the y component sets the yaw-rate setpoint.](images/position_control_spring.svg){fig-alt="Plan-view line drawing of a boat below a curved planned path. A spring and a damper in parallel connect the boat to a moving target on the path, which has a planned velocity arrow. Two arrows at the boat show the x component of the pull along its heading, labelled speed setpoint, and the y component across its heading, labelled yaw-rate setpoint."}
 
-The 7 segments are: jerk-up, constant accel, jerk-down, cruise, jerk-down (decel), constant decel, jerk-up. Corner-blending between consecutive waypoints uses a spline so the path stays continuous in velocity, but the speed profile along that path is the jerk-limited segmented profile, not a Bézier in time.
+To learn more, read "How the Position Controller works" in ArduRover's [Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html) page.
 
-The point is that the S-curve produces a reference the boat is physically capable of following — it will not ask for an acceleration the actuators cannot deliver, or a turn rate the hull cannot sustain at the requested speed. From the Rover docs:
+## Stabilization: the inner loops still matter
 
-> "S-Curves are used to plan a smooth path that brings the vehicle close to each waypoint while not exceeding speed or acceleration limits. […] The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners if necessary to pass within `WP_RADIUS` of the waypoint without exceeding the maximum accelerations."
+The position controller's outputs arrive at the stabilization layer on the same channels you logged in Lab 2: the speed setpoint as `THR_DesSpeed` and the yaw-rate setpoint as `STER_DesTurnRate`. In a Lab 2 step test the pilot generated those setpoints with the sticks. In a waypoint mission the position controller generates them, and they vary continuously.
 
-This is feedforward in the strictest sense: an open-loop plan generated from the waypoints and the vehicle's kinematic limits, fed into the loop below as a reference.
+The guidance layers only ask for setpoints the boat should be able to achieve. Whether it achieves them is the inner loops' job:
 
-## Closing the position loop (`AC_PosControl`)
+* If the stabilization loops are sluggish, the boat lags its target and overshoots corners.
+* If they are oscillatory, the boat follows the path with jitter on top.
+* If they saturate, the plan asks for more than the boat can deliver.
 
-The position controller is a PID with feedforward, structurally identical to the stabilization channels:
+A well-planned trajectory on top of poorly tuned loops is wasted. See the [Stabilization Layer](stabilization.qmd) page for the loops themselves.
 
-| Term | Parameter | Role |
-|---|---|---|
-| FF (velocity) | (from S-curve) | open-loop velocity reference along the planned path |
-| P (position) | `PSC_POS_P` | proportional gain on position error |
-| P, I, D (velocity) | `PSC_VEL_P`, `PSC_VEL_I`, `PSC_VEL_D` | inner velocity loop inside the position controller |
+## Mission: when is a waypoint "reached"? {#when-is-a-waypoint-reached}
 
-: {tbl-colwidths="[20, 30, 50]"}
+The `WP_RADIUS` parameter sets a geometric term for the trajectory generation, NOT the radius around a waypoint within which the boat is considered to have reached it.  The autopilot determines a waypoint is "reached" (and hence when the autopilot should move to the next waypoint in the queue) in two ways depending upon whether the waypoint is intermediate or final.
 
-Position error feeds a P controller that produces a desired velocity correction; that gets added to the S-curve's `vel_ref` to produce the composite velocity setpoint; the velocity PID then produces a throttle / rudder demand — which, for Rover, is delivered as a speed setpoint to the stabilization layer rather than directly to the motors.
+* **Intermediate waypoints** (any waypoint with another one after it). The autopilot plans to round the corner without stopping, and marks the waypoint reached when its planned moving target has rounded the corner. The boat's own distance from the waypoint is not checked.
+* **The final waypoint.** Once the moving target has arrived, the waypoint is reached when the boat is inside `WP_RADIUS`, or when it crosses a "finish line" through the waypoint, perpendicular to the leg leading to it. The finish line is what stops an overshooting boat from circling back to retry.
 
-If that structure feels recursive, it is. It is the same stabilization-layer block diagram with one extra outer wrap.
+<!-- Internal: figure source is images/waypoint_reached.tex (TikZ). After editing, rebuild with:
+       ~/.claude/skills/line-drawing/build.sh images/waypoint_reached.tex -->
 
-## The PID analogy, side by side
+![How the autopilot decides a waypoint is reached. (a) At the final waypoint the boat must be inside `WP_RADIUS` or past the finish line. (b) At an intermediate waypoint the planned moving target only has to round the corner; the boat's own position is not checked. Schematic, not to scale.](images/waypoint_reached.svg){fig-alt="Two plan-view line drawings. Panel a: a leg from waypoint N minus 1 to the final waypoint N, an acceptance circle of radius WP_RADIUS around waypoint N, and a finish line through the waypoint perpendicular to the leg; one boat track ends inside the circle and another misses the circle but crosses the finish line. Panel b: two legs meeting at an intermediate waypoint N, a planned path that cuts the corner by at most WP_RADIUS, a moving target on the planned path just past the corner, and a boat track that swings wide outside the circle."}
 
-| Concept | Stabilization layer | Navigation layer |
-|---|---|---|
-| Setpoint | speed (m/s), yaw-rate (rad/s) | active waypoint (lat, lon) |
-| Measurement | `GPS_Spd`, EKF yaw rate | EKF position |
-| Error | speed − measured speed | cross-track + along-track distance |
-| Proportional gain | `ATC_SPEED_P`, `ATC_STR_RAT_P` | implicit, inside `AC_PosControl` (parameters `PSC_*`) |
-| Feedforward | `ATC_*_FF × setpoint` (≈ `1/K_dc`) | S-curve velocity reference — kinematically feasible by construction |
-| Output | throttle PWM, rudder PWM | `THR_DesSpeed`, `STER_DesTurnRate` (= next layer's setpoint) |
+So at speed, a boat can complete a mission without ever entering `WP_RADIUS` around most of its waypoints. ([ArduPilot issue #23457](https://github.com/ArduPilot/ardupilot/issues/23457), "AR_WPNav: Rover 4.3+ does not honor WP_RADIUS", has a discussion. )
 
-: {tbl-colwidths="[20, 38, 42]"}
+Official timing is based on the autopilot's `"Reached waypoint #N"` events on the `MSG` channel, not on strict radius checks.
 
-Two takeaways: each layer has the same internal pattern (setpoint → error → P/I/D → output, with an optional feedforward branch); and each layer's output is the next layer's setpoint. Waypoint mission execution is the stabilization block diagram nested inside one more wrapper.
 
-## Why the stabilization layer still matters
+## In the field: what to adjust and what to leave alone
 
-The G&N stack only generates setpoints that are achievable in the ideal. Whether the boat actually achieves them is the inner loop's job.
+Worth knowing, because these dominate mission performance:
 
-If the stabilization PIDs are sluggish, the boat will lag the S-curve and overshoot corners. If they are oscillatory, the trajectory will be tracked with high-frequency jitter on top. If they saturate, the S-curve's "kinematic feasibility" guarantee is broken — the plant cannot deliver what was planned.
+* `WP_SPEED`: cruise speed along the path (m/s).
+* `WP_RADIUS`: how far the planned path may cut each corner, and the arrival radius at the final waypoint.
+* `ATC_ACCEL_MAX`, `ATC_DECEL_MAX`, `ATC_TURN_MAX_G`: the limits on what the guidance layers are allowed to ask for.
+* Your Lab 2 stabilization gains, for the reasons above.
 
-A well-tuned trajectory on top of poorly-tuned PIDs is wasted. The stabilization layer is what enables the outer loops to do their job.
+Outside the scope of this course, though visible in the logs:
 
-## What students should think about (and what to leave alone)
+* S-curve internals and the jerk limit.
+* The `PSC_*` position-controller gains.
+* The EKF and state estimation.
 
-Worth knowing — these dominate mission performance:
+## Further reading % CLAUDE: clean up this section as referneces
 
-- `WP_SPEED` — cruise speed along the path (m/s).
-- `WP_RADIUS` — how close counts as "arrived".
-- `WP_OVERSHOOT` — how much lateral overshoot is tolerated when cutting corners.
-- `ATC_ACCEL_MAX`, `ATC_DECEL_MAX`, `ATC_TURN_MAX_G` — the kinematic caps; these constrain what the navigation layer is allowed to ask for.
-- That cross-track error exists and is what pulls the boat back onto the path when wind / current push it off.
+ArduPilot documentation:
 
-Outside the scope of this course (but visible in the logs):
+* [ArduRover → Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html): how the position controller works and what the `WP_*` and `PSC_*` parameters do.
+* [ArduRover → AUTO Mode](https://ardupilot.org/rover/docs/auto-mode.html): mission upload, mode switching, behavior on mission end.
+* [Rover: waypoint navigation overview](https://ardupilot.org/dev/docs/rover-L1.html) (developer docs): the code path from the navigator to the throttle and steering outputs.
 
-- S-curve internals (jerk-limited 7-segment trajectory generator math).
-- `PSC_*` position-controller PID gains.
-- L1 navigation algorithm derivation, NPFG, spline blending.
-- EKF / state estimation.
+The S-curve:
 
-## Further reading
+* [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) (Leonard Hall, ArduPilot UnConference 2019): the closest thing to a paper on ArduPilot's method.
+* [Leash vs S-Curve navigation](https://discuss.ardupilot.org/t/leash-vs-s-curve-navigation/64745): what the S-curve replaced, and why.
+* Biagiotti and Melchiorri, *Trajectory Planning for Automatic Machines and Robots* (Springer, 2008), Chapter 3: the textbook theory of jerk-limited trajectories.
 
-Architecture overview (start here):
+Source code:
 
-- [Copter Position Control and Navigation — dev wiki](https://ardupilot.org/dev/docs/code-overview-copter-poscontrol-and-navigation.html) — Rover uses the same `AC_WPNav` / `AC_PosControl` / `SCurve` libraries the wiki describes; despite the "Copter" title it is the right architecture doc.
-
-The S-curve algorithm, from the author:
-
-- [Trigonometric S-Curve Navigation — ArduPilot UnConference 2019](https://www.youtube.com/watch?v=LHq5o9zgNWk) (Leonard Hall, ~30 min) — closest thing to a paper. Why trig-shaped jerk profiles, what is wrong with simple trapezoidal accel, how corner-blending works.
-- [S-Curves by Leonard Hall](https://www.youtube.com/watch?v=MQiNDJGJDWs) — shorter companion talk.
-
-Motivation (before / after):
-
-- [Leash vs S-Curve navigation](https://discuss.ardupilot.org/t/leash-vs-s-curve-navigation/64745) — what S-curve replaced (the "leash" method in Copter 4.0) and why the rewrite happened.
-- [S-Curve in action](https://discuss.ardupilot.org/t/s-curve-in-action/73131) — flight-test comparison plots.
-
-Rover parameter handbook (what you actually set):
-
-- [ArduRover → Navigation](https://ardupilot.org/rover/docs/navigation.html) — what the autopilot does in AUTO mode; mission semantics.
-- [ArduRover → Position Control](https://ardupilot.org/rover/docs/position-control.html) — how the boat is steered toward a target.
-- [ArduRover → Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html) — per-parameter handbook for `WP_*`, `PSC_*`, the S-curve caps.
-- [ArduRover → AUTO Mode](https://ardupilot.org/rover/docs/auto-mode.html) — mission upload, mode switching, behavior on mission end.
-
-Source-level (when you need the truth):
-
-- [`AC_WPNav.h`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AC_WPNav/AC_WPNav.h) and [`SCurve.h`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Math/SCurve.h) — header comments more candid than the user wiki.
-- [DeepWiki: Attitude and Position Control](https://deepwiki.com/ArduPilot/ardupilot/2.3-attitude-and-position-control) — auto-generated walkthrough that cross-references the code.
-
-Origin of the Rover port:
-
-- [GitHub Issue #11193 — Rover: improve navigation using S-curves](https://github.com/ArduPilot/ardupilot/issues/11193) — the discussion that brought S-curves to Rover.
+* [`AR_WPNav.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AR_WPNav/AR_WPNav.cpp) (navigator), [`SCurve.h`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Math/SCurve.h) (trajectory), and [`AR_PosControl.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/APM_Control/AR_PosControl.cpp) (position controller).
 
 Within this course:
 
-- [Stabilization Layer](stabilization.qmd) — the inner loop the navigation layer hands off to. The mental model on this page connects directly to that one.
-- [Lab 3 overview](../weeks/w10_lab_usv_waypoint/index.qmd) — where the conceptual model gets exercised in a field session.
+* [Stabilization Layer](stabilization.qmd): the inner loops the guidance layers hand off to.
+* [Lab 3 overview](../weeks/w10_lab_usv_waypoint/index.qmd): where this model gets exercised in the field.
