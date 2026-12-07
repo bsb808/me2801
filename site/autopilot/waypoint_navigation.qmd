@@ -32,7 +32,10 @@ Each layer runs a feedback loop around the layers below it, so the loops are nes
 
 ## Trajectory generation: the S-curve
 
-A *trajectory* is a path with a schedule. A path says only where the boat should go; a trajectory also says when it should be at each point, and so how fast it should be moving there. % CLAUDE: more mathematical
+
+* A **path** is geometry only: a curve $\mathbf{p}(s)$ in the plane, where $s$ is distance along the curve. 
+* A **trajectory** is a path together with a timing law $s(t)$: the position $\mathbf{p}_{\text{plan}}(t) = \mathbf{p}(s(t))$ as a function of time. Differentiating gives the planned velocity $\mathbf{v}_{\text{plan}}(t) = d\mathbf{p}_{\text{plan}}/dt$ and acceleration.
+
 
 ArduRover plans each leg as a smooth-acceleration (jerk-limited) S-curve between points. The boat accelerates to *cruise speed*, holds it, and decelerates, with the acceleration ramped up and down. Consecutive legs are blended through the corner so the boat does not have to stop at each waypoint.
 
@@ -43,7 +46,16 @@ ArduRover plans each leg as a smooth-acceleration (jerk-limited) S-curve between
 
 The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the boat should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations.
 
-The path is planned once per leg. Each control cycle the autopilot advances the moving target along it. The boat's estimated position is not projected onto the path; the target runs on its own clock. The EKF estimate is used only to pace that clock: the autopilot takes the components of the boat's velocity and position error along the path, and if the boat is not keeping up it slows the target, so the target never runs far ahead. % CLAUDE: You'll need to be more exact here.  Look at the source and give a succint synopsis of how the path and trajectory are compared with the EKF pose.   Make sure to use the terms path and trajectory as they are defined in the literature.
+The trajectory is planned once per leg. Each control cycle the autopilot advances the trajectory's clock and reads off the target position $\mathbf{p}_{\text{plan}}$ and velocity $\mathbf{v}_{\text{plan}}$. The EKF pose is never projected onto the path: there is no closest-point calculation, and the cross-track distance from the boat to the leg is computed only for reporting to the ground station. The EKF estimate is compared with the trajectory in two places:
+
+* **Trajectory error.** The position controller acts on the difference between the target and the estimate, $\mathbf{p}_{\text{plan}} - \mathbf{p}_{\text{est}}$ (next section).
+* **Pacing.** The clock advances by $\lambda\,\Delta t$ each cycle instead of $\Delta t$, where
+
+$$
+\lambda = \text{sat}_{[0,\,1]}\!\left(0.05 + \frac{v_{\parallel} - K_{\text{pos}}\,e_{\parallel}}{\lVert\mathbf{v}_{\text{plan}}\rVert}\right)
+$$
+
+Here $v_{\parallel}$ is the component of the estimated velocity along the trajectory's direction of travel, $e_{\parallel}$ is the same component of the trajectory error, and $\lambda$ is low-pass filtered before use. When the boat keeps up, $\lambda = 1$ and the trajectory runs in real time. When the boat lags, $\lambda < 1$ and the target slows to wait for it (`AR_WPNav.cpp`, `advance_wp_target_along_track()`).
 
 For more details, watch Leonard Hall's [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) talk (ArduPilot UnConference 2019, about 30 minutes).
 
