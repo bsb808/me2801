@@ -40,13 +40,14 @@ aliases:
 |  | Tue | *async* — Sketching Bode plots using building blocks |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](#week-10 "Handout, slides and videos")  |  |
 |  | Wed 2 Dec | *in-person* — Lab 2 redux and Lab 3 first try |  |  |  |
 |  | Thu | *in-person* — Bode sketching and HW5 session; Lab 2 preliminary results |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](weeks/w07_lab_usv_pid/results_ay27q1.qmd "Lab 2 preliminary results") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "HW5") HW5 (Fri) |
-| [11](#week-11) | 7–10 Dec | [Final oral exams](oral-exam.qmd); optional lab days ^§^ |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](oral-exam.qmd "Format, content and sample questions") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 2") Lab 2 (Fri 11 Dec) · [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 3") Lab 3 (Thu 17 Dec) |
+| [11](#week-11) | Mon 7 Dec | *in-person* — [Final oral exam](oral-exam.qmd) and Lab 3 |  | [<i class="bi bi-card-list" aria-label="Week details"></i> Oral exam](oral-exam.qmd "Format, content and sample questions") · [<i class="bi bi-card-list" aria-label="Week details"></i> Lab 3](weeks/w10_lab_usv_waypoint/index.qmd "Lab 3 overview and procedure") |  |
+|  | Tue–Wed | *no class* |  |  |  |
+|  | Thu 10 | *in-person* — Lab 3: USV navigation tuning |  | [<i class="bi bi-card-list" aria-label="Week details"></i>](weeks/w10_lab_usv_waypoint/index.qmd "Lab 3 overview and procedure") | [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 2") Lab 2 (Fri 11 Dec) · [<i class="bi bi-pencil-square" aria-label="Assignment"></i>](assignments.qmd "Lab 3") Lab 3 (Fri 18 Dec) |
 :::
 
 ::: {.small}
 ^†^ Weather postponement. Plan A: Lab 2 on Mon 23 Nov, Lab 2 data processing on Tue 24 Nov, frequency response starts in Week 10. Plan B (continued weather): Mon 23 and Tue 24 are frequency response, as originally planned. No reading quiz this week under either plan.<br>
-^‡^ Thanksgiving: no class Wed 25, Thu 26 Nov.<br>
-^§^ Optional lab days for Lab 3 sessions delayed by weather.
+^‡^ Thanksgiving: no class Wed 25, Thu 26 Nov.
 :::
 
 ## Week 1 — 28 Sep: Course Introduction and Laplace Introduction {#week-1}
@@ -263,9 +264,19 @@ See the [Lab 1 overview and procedure](weeks/w03_lab_usv_sysid/index.qmd) for th
 - Due Friday 1700: HW5 (see [Assignments and Labs](assignments.qmd)), submit via Sakai
 - Lab 2 report is due next week, Fri 11 Dec.
 
-## Week 11 — 7 Dec: Final Oral Exams {#week-11}
+## Week 11 — 7 Dec: Final Oral Exams; Lab 3 {#week-11}
 
-- Optional lab days to make up Lab 3 sessions delayed by weather.
+**Monday (in person):** Final oral exam and Lab 3
+
+- Final oral exam: [format, content and sample questions](oral-exam.qmd)
+- Lab 3, USV navigation tuning: [Lab 3 overview and procedure](weeks/w10_lab_usv_waypoint/index.qmd)
+
+**Tuesday and Wednesday:** No class
+
+**Thursday (in person):** Lab 3, USV navigation tuning
+
+- [Lab 3 overview and procedure](weeks/w10_lab_usv_waypoint/index.qmd)
+
 - Pre-graduation awards ceremony (Tue 8 Dec).
 - Last day of classes (Fri 11 Dec).
-- Due: Lab 2 report (Fri 11 Dec); Lab 3 (Thu 17 Dec).
+- Due: Lab 2 report (Fri 11 Dec); Lab 3 (Fri 18 Dec).
