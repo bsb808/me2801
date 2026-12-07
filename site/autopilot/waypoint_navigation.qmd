@@ -30,30 +30,24 @@ From the top down:
 
 Each layer runs a feedback loop around the layers below it, so the loops are nested. An outer loop can only perform as well as the loops inside it.
 
-
-
-
-
-
 ## Trajectory generation: the S-curve
 
-% CLAUDE: Define a trajectory
+A *trajectory* is a path with a schedule. A path says only where the boat should go; a trajectory also says when it should be at each point, and so how fast it should be moving there. % CLAUDE: more mathematical
 
-ArduRover plans each leg as a jerk-limited S-curve % CLAUDE: Can we use a synonym?
- (ArduPilot calls this "S-curve navigation"). The boat accelerates to *cruise speed*, holds it, and decelerates, with the acceleration ramped smoothly up and down. Consecutive legs are blended through the corner so the boat does not have to stop at each waypoint.
+ArduRover plans each leg as a smooth-acceleration (jerk-limited) S-curve between points. The boat accelerates to *cruise speed*, holds it, and decelerates, with the acceleration ramped up and down. Consecutive legs are blended through the corner so the boat does not have to stop at each waypoint.
 
 <!-- Internal: figure source is images/scurve_path.tex (TikZ). After editing, rebuild with:
        ~/.claude/skills/line-drawing/build.sh images/scurve_path.tex -->
 
 ![S-curve planning on the tight end of the Lab 3 challenge course. (a) The planned path blends through each corner instead of following the legs to the waypoint. (b) The planned speed along that path: cruise at `WP_SPEED`, smooth ramps, slower through sharper corners, and a stop at the final waypoint. Waypoint positions are from the course; the corner blends are exaggerated and the speed profile is a sketch.](images/scurve_path.svg){fig-alt="Two line drawings. Panel a: plan view of waypoints 4 to 7 of the challenge course joined by dashed legs, with a thick planned path that rounds each corner inside the waypoint, a moving target on the leg from waypoint 4 to waypoint 5, and a 10 metre scale bar. Panel b: planned speed against time, level at WP_SPEED on the straights, dipping smoothly at waypoints 4, 5 and 6 with the deepest dip at waypoint 5, and falling to zero at waypoint 7."}
 
-The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the boat should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations."
+The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the boat should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations.
 
-The path is planned once per leg. Each control cycle the autopilot advances the moving target along it % CLAUDE: how is the pose from the ekf used to project the location on the trajectory?
+The path is planned once per leg. Each control cycle the autopilot advances the moving target along it. The boat's estimated position is not projected onto the path; the target runs on its own clock. The EKF estimate is used only to pace that clock: the autopilot takes the components of the boat's velocity and position error along the path, and if the boat is not keeping up it slows the target, so the target never runs far ahead. % CLAUDE: You'll need to be more exact here.  Look at the source and give a succint synopsis of how the path and trajectory are compared with the EKF pose.   Make sure to use the terms path and trajectory as they are defined in the literature.
 
 For more details, watch Leonard Hall's [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) talk (ArduPilot UnConference 2019, about 30 minutes).
 
-## Position control: from trajectory error to stabilizationsetpoints
+## Position control: from trajectory error to stabilization setpoints
 
 The position controller keeps the boat on the moving target. It works in three stages: 
 
@@ -103,17 +97,17 @@ A well-planned trajectory on top of poorly tuned loops is wasted. See the [Stabi
 
 ## Mission: when is a waypoint "reached"? {#when-is-a-waypoint-reached}
 
-The `WP_RADIUS` parameter sets a geometric term for the trajectory generation, NOT the radius around a waypoint within which the boat is considered to have reached it.  The autopilot determines a waypoint is "reached" (and hence when the autopilot should move to the next waypoint in the queue) in two ways depending upon whether the waypoint is intermediate or final.
+The `WP_RADIUS` parameter mainly sets a geometric limit for the trajectory generation. It is not, in general, the radius within which the boat is considered to have reached a waypoint. The autopilot determines a waypoint is "reached" (and hence when the autopilot should move to the next waypoint in the queue) in two ways depending upon whether the waypoint is intermediate or final.
 
-* **Intermediate waypoints** (any waypoint with another one after it). The autopilot plans to round the corner without stopping, and marks the waypoint reached when its planned moving target has rounded the corner. The boat's own distance from the waypoint is not checked.
+* **Intermediate waypoints** (any waypoint with another one after it). The autopilot plans to round the corner without stopping, and marks the waypoint reached when its planned moving target reaches the apex of the corner, halfway through the turn. The boat's own distance from the waypoint is not checked.
 * **The final waypoint.** Once the moving target has arrived, the waypoint is reached when the boat is inside `WP_RADIUS`, or when it crosses a "finish line" through the waypoint, perpendicular to the leg leading to it. The finish line is what stops an overshooting boat from circling back to retry.
 
 <!-- Internal: figure source is images/waypoint_reached.tex (TikZ). After editing, rebuild with:
        ~/.claude/skills/line-drawing/build.sh images/waypoint_reached.tex -->
 
-![How the autopilot decides a waypoint is reached. (a) At the final waypoint the boat must be inside `WP_RADIUS` or past the finish line. (b) At an intermediate waypoint the planned moving target only has to round the corner; the boat's own position is not checked. Schematic, not to scale.](images/waypoint_reached.svg){fig-alt="Two plan-view line drawings. Panel a: a leg from waypoint N minus 1 to the final waypoint N, an acceptance circle of radius WP_RADIUS around waypoint N, and a finish line through the waypoint perpendicular to the leg; one boat track ends inside the circle and another misses the circle but crosses the finish line. Panel b: two legs meeting at an intermediate waypoint N, a planned path that cuts the corner by at most WP_RADIUS, a moving target on the planned path just past the corner, and a boat track that swings wide outside the circle."}
+![How the autopilot decides a waypoint is reached. (a) At the final waypoint the boat must be inside `WP_RADIUS` or past the finish line. (b) At an intermediate waypoint the planned moving target only has to reach the apex of the corner, where the distance left on this leg equals the distance made on the next; the boat's own position is not checked. Schematic, not to scale.](images/waypoint_reached.svg){fig-alt="Two plan-view line drawings. Panel a: a leg from waypoint N minus 1 to the final waypoint N, an acceptance circle of radius WP_RADIUS around waypoint N, and a finish line through the waypoint perpendicular to the leg; one boat track ends inside the circle and another misses the circle but crosses the finish line. Panel b: two legs meeting at an intermediate waypoint N, a planned path that cuts the corner by at most WP_RADIUS, a moving target at the apex of the planned path with equal distances d marked on each leg, and a boat track that swings wide outside the circle."}
 
-So at speed, a boat can complete a mission without ever entering `WP_RADIUS` around most of its waypoints. ([ArduPilot issue #23457](https://github.com/ArduPilot/ardupilot/issues/23457), "AR_WPNav: Rover 4.3+ does not honor WP_RADIUS", has a discussion. )
+So at speed, a boat can complete a mission without ever entering `WP_RADIUS` around most of its waypoints. ([ArduPilot issue #23457](https://github.com/ArduPilot/ardupilot/issues/23457), "AR_WPNav: Rover 4.3+ does not honor WP_RADIUS", has a discussion.)
 
 Official timing is based on the autopilot's `"Reached waypoint #N"` events on the `MSG` channel, not on strict radius checks.
 
@@ -133,25 +127,23 @@ Outside the scope of this course, though visible in the logs:
 * The `PSC_*` position-controller gains.
 * The EKF and state estimation.
 
-## Further reading % CLAUDE: clean up this section as referneces
+## References
 
 ArduPilot documentation:
 
-* [ArduRover → Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html): how the position controller works and what the `WP_*` and `PSC_*` parameters do.
-* [ArduRover → AUTO Mode](https://ardupilot.org/rover/docs/auto-mode.html): mission upload, mode switching, behavior on mission end.
-* [Rover: waypoint navigation overview](https://ardupilot.org/dev/docs/rover-L1.html) (developer docs): the code path from the navigator to the throttle and steering outputs.
+* ArduPilot Dev Team. [Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html). ArduRover documentation.
+* ArduPilot Dev Team. [AUTO Mode](https://ardupilot.org/rover/docs/auto-mode.html). ArduRover documentation.
+* ArduPilot Dev Team. [Rover: waypoint navigation overview](https://ardupilot.org/dev/docs/rover-L1.html). ArduPilot developer documentation.
 
-The S-curve:
+S-curve trajectory generation:
 
-* [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) (Leonard Hall, ArduPilot UnConference 2019): the closest thing to a paper on ArduPilot's method.
-* [Leash vs S-Curve navigation](https://discuss.ardupilot.org/t/leash-vs-s-curve-navigation/64745): what the S-curve replaced, and why.
-* Biagiotti and Melchiorri, *Trajectory Planning for Automatic Machines and Robots* (Springer, 2008), Chapter 3: the textbook theory of jerk-limited trajectories.
+* L. Hall. [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk). ArduPilot UnConference, 2019 (video, about 30 minutes).
+* ArduPilot forum. [Leash vs S-Curve navigation](https://discuss.ardupilot.org/t/leash-vs-s-curve-navigation/64745).
+* L. Biagiotti and C. Melchiorri. *Trajectory Planning for Automatic Machines and Robots*. Springer, 2008. Chapter 3.
 
-Source code:
+Source code and issues (ArduPilot, GitHub):
 
-* [`AR_WPNav.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AR_WPNav/AR_WPNav.cpp) (navigator), [`SCurve.h`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Math/SCurve.h) (trajectory), and [`AR_PosControl.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/APM_Control/AR_PosControl.cpp) (position controller).
-
-Within this course:
-
-* [Stabilization Layer](stabilization.qmd): the inner loops the guidance layers hand off to.
-* [Lab 3 overview](../weeks/w10_lab_usv_waypoint/index.qmd): where this model gets exercised in the field.
+* [`AR_WPNav.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AR_WPNav/AR_WPNav.cpp): waypoint navigator.
+* [`SCurve.h`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/AP_Math/SCurve.h): trajectory generation.
+* [`AR_PosControl.cpp`](https://github.com/ArduPilot/ardupilot/blob/master/libraries/APM_Control/AR_PosControl.cpp): position controller.
+* [Issue #23457](https://github.com/ArduPilot/ardupilot/issues/23457): "AR_WPNav: Rover 4.3+ does not honor WP_RADIUS".
