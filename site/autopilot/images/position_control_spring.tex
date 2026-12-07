@@ -1,0 +1,86 @@
+% Spring-and-damper analogy for the position controller, in plan view.
+% The boat is towed toward the moving target on the planned path by a spring (pull proportional to position error,
+% the PSC_POS_P term followed by the velocity loop) in parallel with a damper (pull proportional to the difference
+% between planned and actual velocity). The pull is resolved along the boat's heading: the forward part sets the
+% speed setpoint and the sideways part sets the yaw-rate setpoint.
+% An analogy for site/autopilot/waypoint_navigation.qmd ("Position control"), not ArduPilot's own description.
+% Schematic, not to scale. Parameters: boat position \bx,\by and heading \hdg; target position \tx,\ty.
+% Build: ~/.claude/skills/line-drawing/build.sh position_control_spring.tex
+\documentclass[tikz,border=6pt]{standalone}
+\usetikzlibrary{arrows.meta,calc,decorations.pathmorphing}
+\renewcommand{\familydefault}{\sfdefault}
+
+\tikzset{
+  lbl/.style={font=\sffamily\small},
+  lead/.style={thin,black!70},
+  plan/.style={thick},
+  vec/.style={thick,-{Latex[length=2.4mm]}},
+  comp/.style={-{Latex[length=2.0mm]}},
+  spring/.style={decorate,decoration={zigzag,segment length=2.6mm,amplitude=1.5mm}},
+  % boat in plan view, origin amidships, bow toward +x
+  pics/boat/.style={code={
+    \draw[fill=black!15,line join=round] (-0.5,-0.2) -- (0.15,-0.2) -- (0.58,0) -- (0.15,0.2) -- (-0.5,0.2) -- cycle;
+  }},
+}
+
+\pgfmathsetmacro{\bx}{0.8}   \pgfmathsetmacro{\by}{-1.6}    % boat
+\pgfmathsetmacro{\hdg}{-10}                                 % boat heading, degrees from +x
+\pgfmathsetmacro{\tx}{6.2}   \pgfmathsetmacro{\ty}{2.3}    % moving target
+\pgfmathsetmacro{\ang}{atan2(\ty-\by,\tx-\bx)}              % direction of the position error
+\pgfmathsetmacro{\len}{veclen(\tx-\bx,\ty-\by)}             % size of the position error
+\pgfmathsetmacro{\k}{0.3}                                  % drawing scale for the pull components
+\pgfmathsetmacro{\fwd}{\k*\len*cos(\ang-\hdg)}              % forward part of the pull
+\pgfmathsetmacro{\side}{\k*\len*sin(\ang-\hdg)}             % sideways part of the pull
+
+\begin{document}
+\begin{tikzpicture}
+  \coordinate (B) at (\bx,\by);
+  \coordinate (T) at (\tx,\ty);
+
+  % planned path through the target, and the boat's track so far
+  \draw[plan] (-3.2,1.0) .. controls (0,1.9) and (3.2,2.5) .. (T) .. controls (8.2,2.17) and (9.6,1.6) .. (11,0.9);
+  \draw[line cap=round] (-3.2,-0.6) .. controls (-1.9,-0.5) and (-0.6,-1.3) .. (B);
+
+  % spring and damper in parallel, drawn along the line from the boat to the target
+  \begin{scope}[shift={(B)},rotate=\ang]
+    \pgfmathsetmacro{\xa}{0.95}          % end bar on the boat side
+    \pgfmathsetmacro{\xb}{\len-0.95}     % end bar on the target side
+    \pgfmathsetmacro{\xm}{(\xa+\xb)/2}
+    \draw (0.6,0) -- (\xa,0) (\xb,0) -- (\len-0.15,0);
+    \draw (\xa,-0.4) -- (\xa,0.4) (\xb,-0.4) -- (\xb,0.4);
+    % spring
+    \draw (\xa,0.4) -- (\xa+0.45,0.4);
+    \draw[spring] (\xa+0.45,0.4) -- (\xb-0.45,0.4);
+    \draw (\xb-0.45,0.4) -- (\xb,0.4);
+    % damper: rod and piston from the boat side, cylinder closed on the target side
+    \draw (\xa,-0.4) -- (\xm+0.15,-0.4);
+    \draw[thick] (\xm+0.15,-0.56) -- (\xm+0.15,-0.24);
+    \draw (\xm-0.45,-0.62) -- (\xm+0.75,-0.62) -- (\xm+0.75,-0.18) -- (\xm-0.45,-0.18);
+    \draw (\xm+0.75,-0.4) -- (\xb,-0.4);
+    \coordinate (spr) at (\xm-0.3,0.58);
+    \coordinate (dmp) at (\xm+0.3,-0.66);
+  \end{scope}
+
+  % the pull on the boat, resolved along and across its heading
+  \begin{scope}[shift={(B)},rotate=\hdg]
+    \draw[comp] (0.62,0) -- (0.62+\fwd,0) coordinate (fw);
+    \draw[comp] (0,0.24) -- (0,0.24+\side) coordinate (sd);
+  \end{scope}
+
+  % target and its planned velocity
+  \draw[vec] (T) -- ++(-4:1.9) coordinate (vp);
+  \draw[fill=white,thick] (T) circle (0.14);
+  % boat
+  \pic[rotate=\hdg] at (B) {boat};
+
+  % labels
+  \node[lbl,anchor=south,inner sep=5pt] at ($(T)+(-0.3,0.05)$) {MOVING TARGET};
+  \node[lbl,anchor=west,inner sep=4pt] at (vp) {planned velocity};
+  \node[lbl,anchor=north east,inner sep=3pt] at ($(B)+(-0.45,-0.15)$) {BOAT};
+  \node[lbl,anchor=south,inner sep=3pt] at (-2.2,1.85) {PLANNED PATH};
+  \draw[lead] (spr) -- ++(-1.5,0.55) node[lbl,anchor=east,align=right,inner sep=2pt] {SPRING\\position error};
+  \draw[lead] (dmp) -- ++(1.3,-0.7) node[lbl,anchor=north west,align=left,inner sep=2pt] {DAMPER\\velocity error};
+  \draw[lead] (fw) ++(0.05,-0.12) -- ++(0.5,-0.8) node[lbl,anchor=north,align=center,inner sep=2pt] {$x$ component:\\speed setpoint};
+  \draw[lead] (sd) ++(-0.12,-0.1) -- ++(-0.9,-0.1) node[lbl,anchor=east,align=right,inner sep=2pt] {$y$ component:\\yaw-rate setpoint};
+\end{tikzpicture}
+\end{document}

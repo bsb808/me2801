@@ -1,0 +1,115 @@
+% Trajectory generation with S-curves, on the tight end of the Lab 3 challenge course.
+% (a) Plan view: legs WP 4 -> 5 -> 6 -> 7 (dashed), the planned path blended through each corner (thick), and the
+%     moving target that the autopilot advances along it.
+% (b) Planned speed along the same path against time: cruise at WP_SPEED, smooth (jerk-limited) ramps, slower
+%     through sharper corners, stop at the final waypoint.
+% Waypoint geometry: site/weeks/w10_lab_usv_waypoint/docs/challengecourse_ay26q3.waypoints, items 3 to 7, converted
+% to local east/north metres (equirectangular about the home position) and shifted so WP 5 is the origin:
+%   WP 3 (-78.3,115.8)  WP 4 (6.7,31.1)  WP 5 (0,0)  WP 6 (11.5,24.9)  WP 7 (29.6,9.5)
+% Plan view is true scale (north up). The corner blends and the speed profile are notional: \blend is exaggerated
+% (the lab uses WP_RADIUS = 1 m), and (b) is a sketch, not a computed S-curve.
+% Build: ~/.claude/skills/line-drawing/build.sh scurve_path.tex
+\documentclass[tikz,border=6pt]{standalone}
+\usetikzlibrary{arrows.meta,calc}
+\renewcommand{\familydefault}{\sfdefault}
+
+\tikzset{
+  lbl/.style={font=\sffamily\small},
+  dim/.style={thin,{Latex[length=1.6mm]}-{Latex[length=1.6mm]}},
+  lead/.style={thin,black!70},
+  leg/.style={dashed},
+  plan/.style={thick},
+  wp/.style={fill=black},
+}
+
+\pgfmathsetmacro{\s}{0.24}          % plan scale, cm per metre
+\pgfmathsetmacro{\blend}{7}         % m from each corner at which the planned path leaves and rejoins the legs
+\pgfmathsetmacro{\V}{2.0}           % height of WP_SPEED in the speed sketch
+
+% speed transition with level ends (an S shape) from the current point to (#1,#2); #3 is the previous x
+\newcommand{\sramp}[3]{.. controls ($(#3,0)!0.5!(#1,0)+(0,\lasty)$) and ($(#3,0)!0.5!(#1,0)+(0,#2)$) .. (#1,#2)}
+
+\begin{document}
+\begin{tikzpicture}
+
+  % ---------------- (a) plan view ----------------
+  \begin{scope}[scale=\s]
+    \coordinate (w4) at (6.7,31.1);
+    \coordinate (w5) at (0,0);
+    \coordinate (w6) at (11.5,24.9);
+    \coordinate (w7) at (29.6,9.5);
+    \coordinate (in) at ($(w4)!11cm!(-78.3,115.8)$);   % a short piece of the leg arriving from WP 3
+    % blend points, \blend metres either side of each corner (lengths in this scope are scaled, so 1cm is 1 m)
+    \coordinate (a4) at ($(w4)!\blend cm!(in)$);  \coordinate (b4) at ($(w4)!\blend cm!(w5)$);
+    \coordinate (a5) at ($(w5)!\blend cm!(w4)$);  \coordinate (b5) at ($(w5)!\blend cm!(w6)$);
+    \coordinate (a6) at ($(w6)!\blend cm!(w5)$);  \coordinate (b6) at ($(w6)!\blend cm!(w7)$);
+    % legs
+    \draw[leg] (in) -- (w4) -- (w5) -- (w6) -- (w7);
+    % planned path
+    \draw[plan] (in) -- (a4) .. controls (w4) and (w4) .. (b4) coordinate[pos=0.5] (x4)
+      -- (a5) coordinate[pos=0.45] (tgt) coordinate[pos=0.62] (tgt2)
+      .. controls (w5) and (w5) .. (b5) coordinate[pos=0.5] (x5)
+      -- (a6) .. controls (w6) and (w6) .. (b6) coordinate[pos=0.5] (x6) -- (w7);
+    % moving target and its direction of travel
+    \draw[plan,-{Latex[length=2.4mm]}] (tgt) -- (tgt2);
+    \draw[fill=white,thick] (tgt) circle (0.55);
+    % waypoints
+    \foreach \p in {w4,w5,w6,w7} \fill[wp] (\p) circle (0.38);
+    % corner cut at WP 6
+    \draw[thin] (w6) -- (x6);
+    % labels
+    \node[lbl,anchor=south west,inner sep=2pt] at ($(w4)+(0.6,0.4)$) {WP 4};
+    \node[lbl,anchor=north,inner sep=4pt] at (w5) {WP 5};
+    \node[lbl,anchor=south,inner sep=4pt] at (w6) {WP 6};
+    \node[lbl,anchor=west,inner sep=4pt] at (w7) {WP 7 (final)};
+    \node[lbl,anchor=east,inner sep=2pt] at ($(in)+(-0.3,0.3)$) {from WP 3};
+    \draw[lead] (tgt) ++(-0.7,0.1) -- ++(-5.5,1.5) node[lbl,anchor=east,align=right,inner sep=2pt] {MOVING\\TARGET};
+    \draw[lead] ($(a5)!0.5!(x5)$) ++(-0.4,0) -- ++(-5,2.2) node[lbl,anchor=east,align=right,inner sep=2pt] {slows for a\\sharp corner};
+    \draw[lead] ($(w6)!0.5!(x6)$) ++(0.3,-0.2) -- ++(3.2,-6.5) node[lbl,anchor=north,align=center,inner sep=2pt] {corner cut\\$\le$ WP\_RADIUS};
+    \draw[lead] ($(b6)!0.45!(w7)$) ++(0.3,0.5) -- ++(2.5,4.5) node[lbl,anchor=south,align=center,inner sep=2pt] {PLANNED PATH};
+    \draw[lead] ($(w5)!0.45!(b5)$) ++(0.5,0) -- ++(5,1.2) node[lbl,anchor=west,inner sep=2pt] {leg};
+    % scale bar and north arrow
+    \draw[thick] (20,-3) -- (30,-3);
+    \draw (20,-3.6) -- (20,-2.4) (30,-3.6) -- (30,-2.4);
+    \node[lbl,anchor=north] at (25,-3.4) {10 m};
+    \draw[thick,-{Latex[length=2.4mm]}] (31,28) -- (31,35) node[lbl,anchor=south] {N};
+    \node[lbl,align=center] at (13,43.5) {(a) PLANNED PATH\\challenge course, WP 4 to WP 7};
+  \end{scope}
+
+  % ---------------- (b) planned speed against time ----------------
+  \begin{scope}[shift={(10.6,3.0)}]
+    % axes
+    \draw[-{Latex[length=2.4mm]}] (0,0) -- (9.6,0) node[lbl,anchor=west,inner sep=3pt] {time};
+    \draw[-{Latex[length=2.4mm]}] (0,0) -- (0,2.9);
+    \node[lbl,anchor=south,align=center] at (0,2.95) {planned\\speed};
+    % cruise level
+    \draw[dashed,black!55] (0,\V) -- (9.2,\V);
+    \node[lbl,anchor=east] at (-0.1,\V) {WP\_SPEED};
+    % times at which the target passes each waypoint
+    \foreach \t/\n in {0.7/WP 4,3.7/WP 5,6.3/WP 6,8.7/WP 7} {
+      \draw[thin,densely dotted] (\t,0) -- (\t,2.55);
+      \node[lbl,anchor=north] at (\t,-0.1) {\n};
+    }
+    % speed: cruise, a dip at each corner (deeper for a sharper turn), stop at the final waypoint
+    \draw[plan]
+      (0,\V) -- (0.15,\V)
+      .. controls (0.42,\V) and (0.42,1.35) .. (0.7,1.35)
+      .. controls (1.0,1.35) and (1.0,\V) .. (1.3,\V)
+      -- (2.5,\V)
+      .. controls (3.1,\V) and (3.1,0.35) .. (3.7,0.35)
+      .. controls (4.2,0.35) and (4.2,\V) .. (4.7,\V)
+      -- (5.4,\V)
+      .. controls (5.85,\V) and (5.85,0.9) .. (6.3,0.9)
+      .. controls (6.7,0.9) and (6.7,\V) .. (7.1,\V)
+      -- (7.6,\V)
+      .. controls (8.15,\V) and (8.15,0) .. (8.7,0);
+    % labels
+    \draw[lead] (1.9,\V+0.08) -- ++(0.3,0.75) node[lbl,anchor=south,inner sep=2pt] {cruise};
+    \draw[lead] (3.05,1.1) -- ++(-1.0,-0.55) node[lbl,anchor=east,align=right,inner sep=2pt] {smooth\\ramps};
+    \draw[lead] (3.85,0.3) -- ++(1.2,-1.2) node[lbl,anchor=north,align=center,inner sep=2pt] {slower through\\a sharper corner};
+    \draw[lead] (8.55,0.3) -- ++(0.75,0.75) node[lbl,anchor=south west,align=left,inner sep=2pt] {stops at the\\final waypoint};
+    \node[lbl,align=center] at (4.6,4.6) {(b) PLANNED SPEED\\along the same path};
+  \end{scope}
+
+\end{tikzpicture}
+\end{document}

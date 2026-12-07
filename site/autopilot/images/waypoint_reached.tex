@@ -1,0 +1,128 @@
+% Plan view of how ArduRover decides a waypoint is "reached".
+% (a) Final waypoint: reached when the boat is inside WP_RADIUS, or has crossed the finish line through the
+%     waypoint perpendicular to the leg (near_wp || past_wp).
+% (b) Intermediate waypoint: reached when the planned moving target has rounded the corner; the boat's own
+%     distance from the waypoint is not checked. The planned path cuts the corner by at most WP_RADIUS.
+%     "Rounded the corner" means the target is at the apex, halfway through the blend of the two legs
+%     (SCurve.cpp, advance_target_along_track: next_leg time elapsed >= this leg's time remaining).
+% Source of the logic: ArduPilot libraries/AR_WPNav/AR_WPNav.cpp, advance_wp_target_along_track() (master, Dec 2026).
+% Schematic, not to scale. Parameters: \R = acceptance radius, \turn = corner angle, \blend = blend distance.
+% Build: ~/.claude/skills/line-drawing/build.sh waypoint_reached.tex
+\documentclass[tikz,border=6pt]{standalone}
+\usetikzlibrary{arrows.meta,calc}
+\renewcommand{\familydefault}{\sfdefault}
+
+\tikzset{
+  lbl/.style={font=\sffamily\small},
+  dim/.style={thin,{Latex[length=1.6mm]}-{Latex[length=1.6mm]}},
+  lead/.style={thin,black!70},
+  leg/.style={dashed},
+  track/.style={line cap=round},
+  plan/.style={thick},
+  wp/.style={fill=black},
+  % boat in plan view, origin amidships, bow toward +x
+  pics/boat/.style={code={
+    \draw[fill=black!15,line join=round] (-0.42,-0.17) -- (0.12,-0.17) -- (0.48,0) -- (0.12,0.17) -- (-0.42,0.17) -- cycle;
+  }},
+}
+
+\pgfmathsetmacro{\R}{1.6}      % acceptance radius (WP_RADIUS)
+\pgfmathsetmacro{\tilt}{12}    % rotation of both panels, so the leg is not axis-aligned
+\pgfmathsetmacro{\turn}{-70}   % corner angle at the intermediate waypoint
+\pgfmathsetmacro{\blend}{4}    % distance from the corner at which the planned path leaves and rejoins the legs
+\pgfmathsetmacro{\ctl}{0.6*\blend} % Bezier control distance; 0.6*blend puts the apex on the radius for a 70 deg turn
+
+\begin{document}
+\begin{tikzpicture}
+
+  % ---------------- (a) final waypoint ----------------
+  \begin{scope}[rotate=\tilt]
+    \coordinate (wp) at (0,0);
+    \coordinate (prev) at (-7.5,0);
+    % region past the finish line
+    \fill[black!7] (0,-4.1) rectangle (2.3,3.4);
+    % finish line, perpendicular to the leg
+    \draw[thick] (0,-4.1) -- (0,3.4);
+    \draw[thin] (-0.28,0) -- (-0.28,0.28) -- (0,0.28);
+    % leg
+    \draw[leg] (prev) -- (wp);
+    \draw[leg,black!55] (wp) -- (2.3,0);
+    % acceptance circle and its radius
+    \draw (wp) circle (\R);
+    \draw[dim] (wp) -- (55:\R);
+    % track 1: arrives inside the radius
+    \draw[track] (-7.5,0.55) .. controls (-5,1.3) and (-3,0.2) .. (-0.95,0.62) coordinate (a1);
+    \pic[rotate=\tilt+12] at (a1) {boat};
+    % track 2: carried wide, misses the circle, crosses the finish line
+    \draw[track] (-7.5,-0.5) .. controls (-5,-0.4) and (-2.8,-2.4) .. (0,-2.75) coordinate (a2) .. controls (0.4,-2.8) and (0.7,-2.85) .. (1.0,-2.95) coordinate (a2end);
+    \pic[rotate=\tilt-8] at (a2end) {boat};
+    \draw[fill=white] (a2) circle (0.09);
+    % waypoints
+    \fill[wp] (wp) circle (0.09);
+    \fill[wp] (prev) circle (0.09);
+    % labels
+    \node[lbl,anchor=east] at ($(prev)+(-0.15,0)$) {WP $N{-}1$};
+    \node[lbl,anchor=north west,inner sep=1pt] at ($(wp)+(0.12,-0.12)$) {WP $N$};
+    \node[lbl,anchor=south west,inner sep=1pt] at (58:\R+0.05) {WP\_RADIUS};
+    \node[lbl,anchor=south east,inner sep=2pt] at (-0.1,3.0) {FINISH LINE};
+    \node[lbl,anchor=north,align=center] at (-3.6,-0.12) {leg};
+    \draw[lead] (a1) ++(-0.25,0.3) -- ++(-0.9,1.5) node[lbl,anchor=south,align=center,inner sep=2pt] {reached:\\inside radius};
+    \draw[lead] (a2) ++(-0.12,-0.12) -- ++(-1.3,-0.95) node[lbl,anchor=north east,align=center,inner sep=2pt] {reached:\\crosses finish line};
+    \node[lbl,anchor=south,align=center,black!70] at (1.2,1.9) {past\\waypoint};
+  \end{scope}
+
+  % ---------------- (b) intermediate waypoint ----------------
+  \begin{scope}[shift={(13.2,0.6)},rotate=\tilt]
+    \coordinate (wp) at (0,0);
+    \coordinate (prev) at (-7,0);
+    \coordinate (next) at (\turn:6.6);
+    \coordinate (p0) at (-\blend,0);
+    \coordinate (c1) at (-\ctl,0);
+    \coordinate (c2) at (\turn:\ctl);
+    \coordinate (p3) at (\turn:\blend);
+    % legs
+    \draw[leg] (prev) -- (wp) -- (next);
+    % acceptance circle
+    \draw (wp) circle (\R);
+    % planned path: along the leg, blended through the corner, along the next leg
+    \draw[plan] (prev) -- (p0) .. controls (c1) and (c2) .. (p3)
+      coordinate[pos=0.5] (apex) -- ($(next)!0.9!(p3)$);
+    \draw[plan,-{Latex[length=2.4mm]}] ($(next)!0.9!(p3)$) -- ($(next)!0.35!(p3)$);
+    % The apex is where the target has as far left to go on this leg as it has already gone on the next one.
+    % For this symmetric blend that distance is \dd = (\blend + 3\ctl)/8, and apex = WP - \dd*u1 + \dd*u2.
+    \pgfmathsetmacro{\dd}{(\blend+3*\ctl)/8}
+    \coordinate (q1) at (-\dd,0);
+    \coordinate (q2) at (\turn:\dd);
+    \draw[thin,densely dotted] (q1) -- (apex) -- (q2);
+    \draw[thin] ($(q1)+(0,-0.13)$) -- ($(q1)+(0,0.13)$);
+    \draw[thin] ($(q2)+(\turn+90:-0.13)$) -- ($(q2)+(\turn+90:0.13)$);
+    \node[lbl,anchor=south,inner sep=2pt] at ($(q1)!0.5!(wp)$) {$d$};
+    \node[lbl,anchor=west,inner sep=3pt] at ($(wp)!0.55!(q2)$) {$d$};
+    % corner cut, from the waypoint to the apex of the planned path
+    \draw[thin] (wp) -- (apex);
+    % boat track: lags the target and swings wide of the corner
+    \draw[track] (-7,0.5) .. controls (-4,0.75) and (-1.2,0.9) .. (0.9,0.75) .. controls (1.9,0.65) and (2.45,0.05) .. (2.55,-0.75) coordinate (b1);
+    \pic[rotate=\tilt-84] at (b1) {boat};
+    % moving target on the planned path
+    \draw[fill=white,thick] (apex) circle (0.13);
+    % waypoints
+    \fill[wp] (wp) circle (0.09);
+    \fill[wp] (prev) circle (0.09);
+    \fill[wp] (next) circle (0.09);
+    % labels
+    \node[lbl,anchor=east] at ($(prev)+(-0.15,0)$) {WP $N{-}1$};
+    \node[lbl,anchor=south west,inner sep=1pt] at ($(wp)+(0.1,0.1)$) {WP $N$};
+    \node[lbl,anchor=west] at ($(next)+(0.2,0)$) {WP $N{+}1$};
+    \node[lbl,anchor=north west,inner sep=1pt] at (-5.6,-0.55) {PLANNED PATH};
+    \node[lbl,anchor=south east,inner sep=1pt] at (-3.6,1.15) {BOAT TRACK};
+    \draw[lead] ($(wp)!0.55!(apex)$) -- ++(2.6,-3.3) node[lbl,anchor=north west,align=left,inner sep=2pt] {corner cut\\$\le$ WP\_RADIUS};
+    \draw[lead] (apex) ++(-0.17,-0.06) -- ++(-2.1,-1.25) node[lbl,anchor=north east,align=center,inner sep=2pt] {MOVING TARGET at the apex:\\distance $d$ left on this leg equals\\distance $d$ made on the next.\\Waypoint marked reached};
+    \draw[lead] (b1) ++(0.35,0.25) -- ++(0.9,0.9) node[lbl,anchor=south west,align=left,inner sep=2pt] {boat position\\not checked};
+  \end{scope}
+
+  % panel titles
+  \node[lbl,align=center] at (-3.4,5.4) {(a) FINAL WAYPOINT\\boat inside the radius, or past the finish line};
+  \node[lbl,align=center] at (11.6,5.4) {(b) INTERMEDIATE WAYPOINT\\planned target reaches the apex of the corner};
+
+\end{tikzpicture}
+\end{document}

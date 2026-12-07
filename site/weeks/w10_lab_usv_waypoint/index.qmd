@@ -5,11 +5,19 @@ subtitle: "Week 10 · {{< var quarter >}}"
 
 ## Overview
 
-* Use the tuned stabilization layer, from [Lab 2](../w07_lab_usv_pid/index.qmd), as the foundation for autonomously following a sequence of waypoints with ArduRover's guidance and navigation stack.
-* While the details of the navigation and guidance layers are outside the scope of this class, the general concept of feedback provides insight into how the G and N layers work with the control for USV GNC.
-* The motivating objective is a USV race - minimum time to complete a fixed waypoint mission.  
+The objective of this lab is a USV race: complete a fixed waypoint mission in the minimum time. The approach is to build on the stabilization layer you tuned in [Lab 2](../w07_lab_usv_pid/index.qmd), letting ArduRover's guidance and navigation stack steer the boat autonomously through a sequence of waypoints while your team adjusts parameters to shorten the course time.
+
+The guidance layer follows the same feedback pattern as the Lab 2 stabilization loops (setpoint → error → PID with feedforward → actuator):
+
+* Setpoint = the next waypoint.
+* Error = position relative to the waypoint (a vector, but treated much like a scalar error in the proportional sense).
+* "Controller output" = a speed command and a yaw-rate command sent down to the stabilization layer, the same `THR_DesSpeed` and `STER_DesTurnRate` channels you logged in Lab 2.
+
+In other words, Lab 3's guidance layer is a proportional position controller wrapped around your Lab 2 PIDs.
 
 ![ArduRover architecture: Mission Planner on the ground laptop issues the mission to the autopilot, which runs the guidance, navigation, and stabilization layers on the boat. The stabilization layer is what you tuned in Lab 2; the layers above are introduced in the [companion page](../../autopilot/waypoint_navigation.qmd).](images/ardurover_arch.svg){fig-alt="ArduRover architecture block diagram, Mission Planner laptop above the USV's autopilot, mission execution / guidance / stabilization layers cascading to actuators."}
+
+The internals of guidance and navigation (trajectory generation, position-controller tuning, the EKF) are outside the scope of this introductory class. The concept of feedback is enough of a mental model for thinking about Lab 3 performance; a proper treatment is in follow-on graduate courses on guidance, navigation, and control.
 
 ### Waypoint Mission Challenge
 
@@ -19,42 +27,37 @@ subtitle: "Week 10 · {{< var quarter >}}"
     * **Start:** the first time the USV is within the acceptance threshold of waypoint 1.
     * **End:** the first time the USV enters the threshold of the final waypoint.
 * **Two measurements per run:**
-    * Real-time estimate: recorded by the team in the field using Mission Planner.  
-    * Post-processed estimate (official score): result of analyzing the log files with the provided script
+    * Real-time estimate: recorded by the team in the field using Mission Planner.
+    * Post-processed estimate (official score): result of analyzing the log files with the provided script.
 
 ![Overview of the competition waypoint mission, as it appears in Mission Planner before upload to the autopilot.](images/missionplanner_course.png){fig-alt="Mission Planner screenshot showing the uploaded waypoint mission overlaid on a satellite map of the course area."}
 
 ![Prototype course run from a scored post-processing pass.](images/00000035.BIN.coursetime.png){fig-alt="Prototype course run showing the USV's trajectory, waypoints, and acceptance radii." width=60%}
 
+<!--
 ::: {.callout-tip appearance="simple"}
 **Current standings:** see the [AY26 Q3 Leaderboard](leaderboard_ay26q3.qmd) for the running scoreboard, per-team successful runs, and a summary of each team's tuning direction.
 :::
+-->
 
-## Background - ArduRover's Guidance & Navigation
+## Pre-Lab Reading
 
-* In Lab 2 each stabilization loop had the same internal structure: setpoint → error → PID (with feedforward) → actuator.
-* The guidance layer applies the same pattern:
-    * Setpoint = next waypoint.
-    * Error = position relative to the waypoint (a vector, but treated similarly to a scalar error in the proportional sense).
-    * "Controller output" = a speed and yaw-rate command sent down to the stabilization layer — i.e. the same `THR_DesSpeed` and `STER_DesTurnRate` channels you logged in Lab 2.
-* In other words: Lab 3's guidance layer is a proportional position controller wrapped around your Lab-2 PIDs.
-* See the autopilot reference page [Waypoint Navigation in ArduRover (Boats)](../../autopilot/waypoint_navigation.qmd) for the full walk-through.
+Read both of these before the lab:
 
-The internals of guidance and navigation — trajectory generation, position-controller tuning, the EKF — are outside the scope of this introductory class. The references on this page and in the companion give you a mental model that's sufficient for thinking about Lab 3 performance; a proper treatment is in followon graduate courses on guidance, navigation, and control.
+* **[Waypoint Navigation in ArduRover (Boats)](../../autopilot/waypoint_navigation.qmd)** walks through how the mission, guidance, and stabilization layers cascade, when a waypoint counts as "reached", and which parameters are worth adjusting (and which to leave alone).
+* **[ArduRover → Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html)** is the ArduPilot documentation for the same layers: how the position controller works, and what each navigation parameter (`WP_SPEED`, `WP_RADIUS`, `PSC_*`) does.
 
 ## Procedure
 
-**[Procedure](procedure.qmd)** — pre-lab checklist, uploading the mission via Mission Planner, in-water safety, stopwatch protocol, and log capture.
+Follow the **[Procedure](procedure.qmd)** page.
 
-## Minimum Viable Deliverable (MVD)
+## Deliverable {#deliverable}
 
 One PowerPoint slide containing:
 
-* Trajectory plot from the log, waypoints overlaid on the actual path.
+* Trajectory plot from the log, with the waypoints overlaid on the actual path.
 * Course time, stopwatch and log-derived, side by side.
-* Comments/notes on what your team tried to improve on the baseline, and what worked / didn't work.
-
-
+* Notes on what your team tried in order to improve on the baseline, and what did and did not work.
 
 ## Resources
 

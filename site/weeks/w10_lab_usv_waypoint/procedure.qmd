@@ -108,4 +108,4 @@ This will likely need to be done by the instructors.  Setting up the Python (vir
 
 ## 7. Deliverable
 
-See the [Lab 3 overview](index.qmd#minimum-viable-deliverable-mvd) for the deliverable details.  
+See the [Lab 3 overview](index.qmd#deliverable) for the deliverable details.  
