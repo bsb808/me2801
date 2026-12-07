@@ -34,7 +34,9 @@ Each layer runs a feedback loop around the layers below it, so the loops are nes
 
 
 * A **path** is geometry only: a curve $\mathbf{p}(s)$ in the plane, where $s$ is distance along the curve. 
-* A **trajectory** is a path together with a timing law $s(t)$: the position $\mathbf{p}_{\text{plan}}(t) = \mathbf{p}(s(t))$ as a function of time. Differentiating gives the planned velocity $\mathbf{v}_{\text{plan}}(t) = d\mathbf{p}_{\text{plan}}/dt$ and acceleration.
+* A **trajectory** is a path together with a timing law $s(t)$: 
+   * the position $\mathbf{p}_{\text{plan}}(t) = \mathbf{p}(s(t))$ as a function of time. 
+   * differentiating gives the planned velocity $\mathbf{v}_{\text{plan}}(t) = d\mathbf{p}_{\text{plan}}/dt$ and acceleration.
 
 
 ArduRover plans each leg as a smooth-acceleration (jerk-limited) S-curve between points. The boat accelerates to *cruise speed*, holds it, and decelerates, with the acceleration ramped up and down. Consecutive legs are blended through the corner so the boat does not have to stop at each waypoint.
@@ -44,24 +46,40 @@ ArduRover plans each leg as a smooth-acceleration (jerk-limited) S-curve between
 
 ![S-curve planning on the tight end of the Lab 3 challenge course. (a) The planned path blends through each corner instead of following the legs to the waypoint. (b) The planned speed along that path: cruise at `WP_SPEED`, smooth ramps, slower through sharper corners, and a stop at the final waypoint. Waypoint positions are from the course; the corner blends are exaggerated and the speed profile is a sketch.](images/scurve_path.svg){fig-alt="Two line drawings. Panel a: plan view of waypoints 4 to 7 of the challenge course joined by dashed legs, with a thick planned path that rounds each corner inside the waypoint, a moving target on the leg from waypoint 4 to waypoint 5, and a 10 metre scale bar. Panel b: planned speed against time, level at WP_SPEED on the straights, dipping smoothly at waypoints 4, 5 and 6 with the deepest dip at waypoint 5, and falling to zero at waypoint 7."}
 
-The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the boat should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations.
+The plan respects the vehicle's limits: cruise speed (`WP_SPEED`), acceleration and deceleration (`ATC_ACCEL_MAX`, `ATC_DECEL_MAX`), lateral acceleration in turns (`ATC_TURN_MAX_G`), and how closely a corner may be cut (`WP_RADIUS`). The result is a target trajectory the USV should be physically able to follow. The vehicle will cut the corners more at higher speeds and more if the maximum accelerations are reduced, but will slow down in the corners to avoid exceeding the maximum accelerations.
 
-The trajectory is planned once per leg. Each control cycle the autopilot advances the trajectory's clock and reads off the target position $\mathbf{p}_{\text{plan}}$ and velocity $\mathbf{v}_{\text{plan}}$. The EKF pose is never projected onto the path: there is no closest-point calculation, and the cross-track distance from the boat to the leg is computed only for reporting to the ground station. The EKF estimate is compared with the trajectory in two places:
+The trajectory is planned once per leg. % CLAUDE: Give the synopsis of how trajectoriy is incrementally planned one leg at a time (supports preemption and replanning if the mission changes)
 
-* **Trajectory error.** The position controller acts on the difference between the target and the estimate, $\mathbf{p}_{\text{plan}} - \mathbf{p}_{\text{est}}$ (next section).
-* **Pacing.** The clock advances by $\lambda\,\Delta t$ each cycle instead of $\Delta t$, where
+## Hybrid Trajectory Tracking and Path Following
 
-$$
-\lambda = \text{sat}_{[0,\,1]}\!\left(0.05 + \frac{v_{\parallel} - K_{\text{pos}}\,e_{\parallel}}{\lVert\mathbf{v}_{\text{plan}}\rVert}\right)
-$$
+Each control cycle the autopilot advances the trajectory's clock (where along the path the boat should be) and reads off the target position $\mathbf{p}_{\text{plan}}$ and velocity $\mathbf{v}_{\text{plan}}$, which the position controller compares with the EKF estimate (next section).
 
-Here $v_{\parallel}$ is the component of the estimated velocity along the trajectory's direction of travel, $e_{\parallel}$ is the same component of the trajectory error, and $\lambda$ is low-pass filtered before use. When the boat keeps up, $\lambda = 1$ and the trajectory runs in real time. When the boat lags, $\lambda < 1$ and the target slows to wait for it (`AR_WPNav.cpp`, `advance_wp_target_along_track()`).
+ArduRover *paces* the trajectory: when the boat falls behind, the clock slows and the target waits. This makes the guidance a hybrid of two classic approaches:
+
+* **Trajectory tracking** fixes the timing in advance: be at this point at this time. If the boat cannot keep up, because of wind, current, or a speed limit, the error keeps growing and the controller saturates.
+* **Path following** treats only the geometry as the requirement: stay on the path, and let progress along it adapt to what the boat can do.
+
+With pacing, 
+
+* the boat tracks the trajectory while it can keep up and falls back toward path following when it cannot. 
+* the position error stays bounded, so the outer loop does not wind up and then lunge, which is the same motivation as anti-windup in the inner loops. 
+
+Unlike a pure path follower, ArduRover never projects the boat's position onto the path; it only adjusts the clock.
+
+The formal version of this idea is the *maneuvering problem* of Skjetne, Fossen, and Kokotović (2004) % CLAUDE: Add a link to this. It splits the task into a geometric part (converge to the path) and a dynamic part (a desired speed along it), and lets the tracking error feed back into how fast the path variable advances. ArduRover's pacing is a simple, hand-tuned version of that update law (`AR_WPNav.cpp`, `advance_wp_target_along_track()`).
 
 For more details, watch Leonard Hall's [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk) talk (ArduPilot UnConference 2019, about 30 minutes).
 
 ## Position control: from trajectory error to stabilization setpoints
 
-The position controller keeps the boat on the moving target. It works in three stages: 
+Conceptually, the position controller translates the trajectory error into USV velocity commands (stabilization setpoints) according to the concept of a *potential field* where a virtual spring and damper connect the boat to the moving target on the trajectory.
+
+<!-- Internal: figure source is images/position_control_spring.tex (TikZ). After editing, rebuild with:
+       ~/.claude/skills/line-drawing/build.sh images/position_control_spring.tex -->
+
+![Spring-and-damper analogy for position control. The pull toward the moving target is resolved along the boat's heading: the x component sets the speed setpoint and the y component sets the yaw-rate setpoint.](images/position_control_spring.svg){fig-alt="Plan-view line drawing of a boat below a curved planned path. A spring and a damper in parallel connect the boat to a moving target on the path, which has a planned velocity arrow. Two arrows at the boat show the x component of the pull along its heading, labelled speed setpoint, and the y component across its heading, labelled yaw-rate setpoint."}
+
+The algorithm implemented translates the trajectory error into stabilization setpoints in three stages:
 
 1. position error becomes a velocity target, 
 2. velocity error becomes a desired acceleration, and 
@@ -73,7 +91,7 @@ The position controller keeps the boat on the moving target. It works in three s
 
 ![Position control architecture: a proportional position loop with velocity feedforward, a velocity PID, and resolution along the boat's heading.](images/position_control_arch.svg){fig-alt="Block diagram: planned position minus the EKF's estimated position passes through a proportional position gain, is summed with the planned velocity as feedforward to form the velocity target. The velocity target minus the estimated velocity passes through a velocity PID to give a desired acceleration. The velocity target and desired acceleration are resolved along the boat's heading into a speed setpoint and a yaw-rate setpoint. The EKF produces the position and velocity estimates from GPS and IMU measurements."}
 
-The first stage is the one that matters most: it turns position error into a velocity target.
+The first stage dominates the response and turns position error into a velocity target.
 
 $$
 \mathbf{v}_{\text{target}} = \underbrace{\mathbf{v}_{\text{plan}}}_{\text{feedforward}} + \underbrace{K_{\text{pos}}\,(\mathbf{p}_{\text{plan}} - \mathbf{p}_{\text{est}})}_{\text{proportional feedback}}
@@ -84,22 +102,12 @@ The gain $K_{\text{pos}}$ is the parameter `PSC_POS_P`, with units of 1/s. At th
 * **Why proportional control is enough.** Position is the integral of velocity, so the "plant" between the controller's output (velocity) and its measurement (position) is an integrator. Proportional feedback around an integrator gives a first-order response with time constant $1/K_{\text{pos}}$, which is 5 s here.
 * **Why the feedforward term is there.** The target moves, so the reference is a ramp, and proportional feedback alone would trail it by $v/K_{\text{pos}}$: 10 m at 2 m/s. Feeding the planned velocity forward removes that lag and leaves the feedback to correct for wind, current, and imperfect tracking.
 
-A second PID (`PSC_VEL_P`, `PSC_VEL_I`, `PSC_VEL_D`) then acts on velocity error to produce a desired acceleration. Because a boat cannot move sideways, the results are resolved along the boat's heading: the forward part of the velocity target becomes the speed setpoint, and the sideways part of the acceleration becomes a yaw-rate setpoint that turns the boat back toward the path.
+A second PID (`PSC_VEL_P`, `PSC_VEL_I`, `PSC_VEL_D`) then acts on velocity error to produce a desired acceleration. Because a boat cannot move sideways, the results are resolved along the boat's heading: the forward component of the velocity target becomes the speed setpoint, and the sideways component of the acceleration becomes a yaw-rate setpoint that turns the boat back toward the path.
 
-A useful picture: the boat is towed by a spring and a damper attached to the moving target. The spring pulls in proportion to position error, and the damper in proportion to velocity error.
-
-<!-- Internal: figure source is images/position_control_spring.tex (TikZ). After editing, rebuild with:
-       ~/.claude/skills/line-drawing/build.sh images/position_control_spring.tex -->
-
-![Spring-and-damper analogy for position control. The pull toward the moving target is resolved along the boat's heading: the x component sets the speed setpoint and the y component sets the yaw-rate setpoint.](images/position_control_spring.svg){fig-alt="Plan-view line drawing of a boat below a curved planned path. A spring and a damper in parallel connect the boat to a moving target on the path, which has a planned velocity arrow. Two arrows at the boat show the x component of the pull along its heading, labelled speed setpoint, and the y component across its heading, labelled yaw-rate setpoint."}
-
-To learn more, read "How the Position Controller works" in ArduRover's [Tuning Navigation](https://ardupilot.org/rover/docs/rover-tuning-navigation.html) page.
 
 ## Stabilization: the inner loops still matter
 
-The position controller's outputs arrive at the stabilization layer on the same channels you logged in Lab 2: the speed setpoint as `THR_DesSpeed` and the yaw-rate setpoint as `STER_DesTurnRate`. In a Lab 2 step test the pilot generated those setpoints with the sticks. In a waypoint mission the position controller generates them, and they vary continuously.
-
-The guidance layers only ask for setpoints the boat should be able to achieve. Whether it achieves them is the inner loops' job:
+The position controller's outputs arrive at the stabilization layer on the same channels from Lab 2: the speed setpoint as `THR_DesSpeed` and the yaw-rate setpoint as `STER_DesTurnRate`. The guidance layers only ask for setpoints the boat should be able to achieve. 
 
 * If the stabilization loops are sluggish, the boat lags its target and overshoots corners.
 * If they are oscillatory, the boat follows the path with jitter on top.
@@ -152,6 +160,10 @@ S-curve trajectory generation:
 * L. Hall. [Trigonometric S-Curve Navigation](https://www.youtube.com/watch?v=LHq5o9zgNWk). ArduPilot UnConference, 2019 (video, about 30 minutes).
 * ArduPilot forum. [Leash vs S-Curve navigation](https://discuss.ardupilot.org/t/leash-vs-s-curve-navigation/64745).
 * L. Biagiotti and C. Melchiorri. *Trajectory Planning for Automatic Machines and Robots*. Springer, 2008. Chapter 3.
+
+Guidance theory:
+
+* R. Skjetne, T. I. Fossen, and P. V. Kokotović. "Robust output maneuvering for a class of nonlinear systems." *Automatica* 40(3), 373–383, 2004. [doi:10.1016/j.automatica.2003.10.010](https://doi.org/10.1016/j.automatica.2003.10.010)
 
 Source code and issues (ArduPilot, GitHub):
 
