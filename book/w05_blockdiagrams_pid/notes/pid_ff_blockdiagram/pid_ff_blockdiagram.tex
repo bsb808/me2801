@@ -1,0 +1,76 @@
+% Standalone TikZ diagram: PID feedback plus feedforward around a generic plant G(s).
+% Build:  ~/.claude/skills/block-diagram/build.sh pid_ff_blockdiagram.tex
+%
+% Starting point: the feedforward + feedback diagram in ../feedforward_blockdiagrams_sse/, with the controller C(s) expanded into its parallel P, I and D paths and the feedforward F(s) written as the static gain K_ff.
+%
+% Signals:
+%   R(s)  reference        E(s)  error = R - Y
+%   U_P, U_I, U_D          contributions of the three feedback terms
+%   U_FF                   feedforward contribution
+%   U(s)  control = U_P + U_I + U_D + U_FF
+%   Y(s)  output
+
+\documentclass[border=4pt]{standalone}
+\usepackage{amsmath}
+\usepackage{tikz}
+\usetikzlibrary{positioning, calc, arrows.meta}
+
+\begin{document}
+\begin{tikzpicture}[
+  >={Latex[length=1.5mm, width=1.2mm]}, thick,
+  block/.style = {draw, rectangle, minimum height=2.5em, minimum width=4.5em},
+  sum/.style   = {draw, circle, inner sep=0pt, minimum size=1.2em},
+]
+  % Main row
+  \node[coordinate]                     (rin)   {};
+  \node[sum,   right=1.8cm of rin]      (esum)  {};
+  \node[block, right=2.4cm of esum]     (I)     {$\dfrac{K_i}{s}$};
+  \node[sum,   right=2.0cm of I]        (psum)  {};
+  \node[sum,   right=1.6cm of psum]     (usum)  {};
+  \node[block, right=1.8cm of usum]     (G)     {$G(s)$};
+  \node[coordinate, right=1.6cm of G]   (yout)  {};
+
+  % Parallel P and D paths, and the feedforward path
+  \node[block, above=0.7cm of I]        (P)     {$K_p$};
+  \node[block, below=0.7cm of I]        (D)     {$K_d\,s$};
+  \node[block, above=0.7cm of P]        (F)     {$K_{ff}$};
+
+  % Signs
+  \node[font=\scriptsize, inner sep=0pt, anchor=south east] at (esum.north west) {$+$};
+  \node[font=\scriptsize, inner sep=0pt, anchor=north east] at (esum.south west) {$-$};
+  \node[font=\scriptsize, inner sep=1pt, anchor=south west] at (psum.north east) {$+$};
+  \node[font=\scriptsize, inner sep=1pt, anchor=south east] at ([shift={(-0.14,0.07)}]psum.west) {$+$};
+  \node[font=\scriptsize, inner sep=1pt, anchor=north west] at (psum.south east) {$+$};
+  \node[font=\scriptsize, inner sep=1pt, anchor=south west] at (usum.north east) {$+$};
+  \node[font=\scriptsize, inner sep=1pt, anchor=south east] at ([shift={(-0.14,0.07)}]usum.west) {$+$};
+
+  % Reference and feedforward
+  \coordinate (rbranch) at ($(rin)!0.5!(esum)$);
+  \draw[->] (rin) -- node[above, pos=0.2]{$R(s)$} (esum);
+  \fill (rbranch) circle (2pt);
+  \draw[->] (rbranch) |- (F);
+  \draw[->] (F) -| node[above, pos=0.25]{$U_{FF}(s)$} (usum);
+
+  % Error to the three PID paths
+  \coordinate (ebranch) at ($(esum.east)!0.55!(I.west)$);
+  \draw[->] (esum) -- node[above, pos=0.3]{$E(s)$} (I);
+  \fill (ebranch) circle (2pt);
+  \draw[->] (ebranch) |- (P);
+  \draw[->] (ebranch) |- (D);
+
+  % PID paths to their summing junction
+  \draw[->] (P) -| node[above, pos=0.25]{$U_P(s)$} (psum);
+  \draw[->] (I) -- node[above]{$U_I(s)$} (psum);
+  \draw[->] (D) -| node[below, pos=0.25]{$U_D(s)$} (psum);
+
+  % Forward path to the output
+  \draw[->] (psum) -- (usum);
+  \draw[->] (usum) -- node[above]{$U(s)$} (G);
+  \draw[->] (G)    -- node[above]{$Y(s)$} (yout);
+
+  % Unity feedback
+  \coordinate (fbk) at ($(G.east)!0.5!(yout)$);
+  \fill (fbk) circle (2pt);
+  \draw[->] (fbk) -- ++(0,-2.9) -| (esum.south);
+\end{tikzpicture}
+\end{document}
