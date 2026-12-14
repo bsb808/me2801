@@ -40,6 +40,10 @@ The internals of guidance and navigation (trajectory generation, position-contro
 :::
 -->
 
+::: {.callout-tip appearance="simple"}
+**AY27Q1 results:** see the [AY27Q1 results page](results_ay27q1.qmd) for a summary of this quarter's USV labs and the Lab 3 standings.
+:::
+
 ## Pre-Lab Reading
 
 Read both of these before the lab:
