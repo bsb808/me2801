@@ -14,18 +14,11 @@
     "text": "Summary\nDuring the Fall 2026 quarter (AY27Q1), the 25 MAE, ECE and SSAG students of ME2801 (Introduction to Control Systems) completed a three-lab field sequence on Del Monte Lake with small uncrewed surface vessels (USVs), developed at NPS with CRUSER support, that run open-source autopilot software. Working in small teams, students assembled and configured the vessels, then took them through the full control design cycle:\n\nLab 1: identifying speed and yaw-rate models from open-loop step tests (19–22 October).\nLab 2: using those models to set feedforward gains and tune the autopilot’s control loops (23 November and 2 December, after a weather postponement). See the Lab 2 preliminary results.\nLab 3: racing an autonomous waypoint course against the clock (7 and 10 December).\n\nThe labs connect classroom material (transfer functions, time response, feedback and PID) to the tools now transforming drone warfare: open-source, off-the-shelf autopilot hardware and software.\n\n\n\nLeft: the winning Lab 3 team with the Lake Del Monte Cup. Top right: two student-tuned USVs underway on Del Monte Lake. Bottom right: students retrieving a USV after a test run."
   },
   {
-    "objectID": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-final-standings",
-    "href": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-final-standings",
+    "objectID": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-fastest-runs",
+    "href": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-fastest-runs",
     "title": "USV Labs — AY27Q1 Results",
-    "section": "Lab 3 final standings",
-    "text": "Lab 3 final standings\nTo be added when teams submit their Lab 3 logs. Best course time per team, from the post-processed logs (official score).\n\n\n\nRank\nTeam\nBest time\nUTC time of run\nLog\n\n\n\n\n1\nTBD\nTBD\nTBD\nTBD"
-  },
-  {
-    "objectID": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-per-team-breakdown",
-    "href": "weeks/w10_lab_usv_waypoint/results_ay27q1.html#lab-3-per-team-breakdown",
-    "title": "USV Labs — AY27Q1 Results",
-    "section": "Lab 3 per-team breakdown",
-    "text": "Lab 3 per-team breakdown\nTo be added. For each team: top runs, trajectory plots, and a general description of what they tuned, following the format of the AY26 Q3 leaderboard."
+    "section": "Lab 3 fastest runs",
+    "text": "Lab 3 fastest runs\nEach team’s fastest completed course on 10 December, fastest first. Course times are from the post-processed logs: start at the first entry into the waypoint 1 acceptance radius, stop at the first entry into the final waypoint’s radius (1 m radius for all runs shown).\n\n\n\nPuffin, 67.6 s (log 00000077.BIN)\n\n\n\n\n\nGannet, 90.9 s (log 00000026.BIN)\n\n\n\n\n\nFulmar, 92.6 s (log 00000046.BIN)\n\n\n\n\n\nAuk, 100.7 s (log 00000073.BIN)\n\n\n\n\n\nMurre, 122.9 s (log 00000023.BIN)"
   },
   {
     "objectID": "weeks/w10_lab_usv_waypoint/leaderboard_ay26q3.html",
