@@ -17,14 +17,16 @@ The labs connect classroom material (transfer functions, time response, feedback
 
 ![Left: the winning Lab 3 team with the Lake Del Monte Cup. Top right: two student-tuned USVs underway on Del Monte Lake. Bottom right: students retrieving a USV after a test run.](images/ay27q1/usv_labs_collage.jpg){fig-alt="Three-photo collage: a team of four students holding the Lake Del Monte Cup beside a USV on a table at the lake shore; two USVs underway on the lake, one leaving a wake; two students on the bank, one pulling a USV from the water while the other steadies him by the hand."}
 
-## Lab 3 final standings
+## Lab 3 fastest runs
 
-*To be added when teams submit their Lab 3 logs.* Best course time per team, from the post-processed logs (official score).
+Each team's fastest completed course on 10 December, fastest first. Course times are from the post-processed logs: start at the first entry into the waypoint 1 acceptance radius, stop at the first entry into the final waypoint's radius (1 m radius for all runs shown).
 
-| Rank | Team | Best time | UTC time of run | Log |
-|:---:|---|---:|:---:|:---:|
-| 1 | TBD | TBD | TBD | TBD |
+![Puffin, 67.6 s (log `00000077.BIN`)](images/ay27q1/lab3_puffin_bin77.png){width=70% fig-alt="Trajectory plot of Puffin's fastest run, 67.6 s, passing all seven waypoints."}
 
-## Lab 3 per-team breakdown
+![Gannet, 90.9 s (log `00000026.BIN`)](images/ay27q1/lab3_gannet_bin26.png){width=70% fig-alt="Trajectory plot of Gannet's fastest run, 90.9 s, passing all seven waypoints."}
 
-*To be added.* For each team: top runs, trajectory plots, and a general description of what they tuned, following the format of the [AY26 Q3 leaderboard](leaderboard_ay26q3.qmd).
+![Fulmar, 92.6 s (log `00000046.BIN`)](images/ay27q1/lab3_fulmar_bin46.png){width=70% fig-alt="Trajectory plot of Fulmar's fastest run, 92.6 s, passing all seven waypoints."}
+
+![Auk, 100.7 s (log `00000073.BIN`)](images/ay27q1/lab3_auk_bin73.png){width=70% fig-alt="Trajectory plot of Auk's fastest run, 100.7 s, passing all seven waypoints."}
+
+![Murre, 122.9 s (log `00000023.BIN`)](images/ay27q1/lab3_murre_bin23.png){width=70% fig-alt="Trajectory plot of Murre's fastest run, 122.9 s, passing all seven waypoints."}
